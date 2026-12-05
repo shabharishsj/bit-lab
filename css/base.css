@@ -36,6 +36,8 @@
 
 html {
   scroll-padding-top: 76px;
+  /* Phones flash a box over anything tapped. Buttons show their own press instead. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {

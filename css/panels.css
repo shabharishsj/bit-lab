@@ -1,0 +1,577 @@
+/* The parts that belong to one panel each, in the order they appear. */
+
+/* ---------- Convert ---------- */
+
+.number-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.number-row label {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.number-row small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.card .number-row textarea {
+  min-height: 58px;
+  padding: 14px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.card .number-row #binary-input {
+  font-size: 17px;
+}
+
+.number-row button {
+  min-height: 58px;
+  padding: 0;
+}
+
+/* ---------- Text and addresses ---------- */
+
+#meaning-list {
+  display: grid;
+  gap: 4px;
+}
+
+.meaning {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 8px 0;
+  border: 1px solid transparent;
+}
+
+.meaning :is(label, small) {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.meaning small:empty {
+  display: none;
+}
+
+.meaning small.error {
+  color: var(--error);
+}
+
+.meaning button {
+  padding: 0;
+}
+
+.card .meaning :is(input, textarea, [contenteditable='true']) {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  padding: 8px 10px;
+  font-size: 17px;
+  font-weight: 700;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.meaning ::placeholder {
+  color: var(--ink-soft);
+  font-weight: 500;
+  opacity: 1;
+}
+
+#ascii-input {
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  cursor: text;
+}
+
+#ascii-input:empty::before {
+  content: attr(data-placeholder);
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+/* A byte with no letter or symbol. */
+#ascii-input i {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 0 5px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--ink-soft);
+  font: 500 14px/20px var(--mono);
+  vertical-align: 1px;
+}
+
+/* ---------- Bits ---------- */
+
+#bits-summary {
+  display: block;
+  margin-bottom: 12px;
+  font: 700 20px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+#bits-summary:empty {
+  display: none;
+}
+
+#bit-grid {
+  --columns: 8;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 12px 8px;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#bit-grid[data-size='16'] {
+  --columns: 4;
+}
+
+#bit-grid[data-size='8'] {
+  --columns: 2;
+}
+
+/* Four bits, with their hex digit above and their numbers below. */
+.nibble {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 3px;
+  padding: 4px 5px 6px;
+  text-align: center;
+}
+
+.nibble b {
+  grid-column: 1 / -1;
+  font: 700 19px/28px var(--mono);
+}
+
+.card .nibble button {
+  --bit-color: oklch(0.83 0.14 var(--byte-hue));
+  min-height: 50px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: var(--radius-small);
+  background: var(--field);
+  box-shadow: none;
+  color: var(--ink-soft);
+  font: 500 19px var(--mono);
+}
+
+.card .nibble button:hover {
+  border-color: var(--edge);
+}
+
+.card .nibble button[aria-pressed='true'] {
+  background: var(--bit-color);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.nibble button.changed {
+  animation: pop 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@keyframes pop {
+  from {
+    scale: 0.7;
+  }
+  60% {
+    scale: 1.14;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+.nibble span {
+  margin-top: 3px;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.nibble span.in-range {
+  background: var(--highlight);
+  color: var(--on-highlight);
+  font-weight: 600;
+}
+
+#bit-count {
+  margin: 14px 0 0;
+  font-weight: 500;
+}
+
+.card input.bit-number {
+  width: 76px;
+}
+
+#range-value {
+  font: 700 17px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+#range-value.hint {
+  margin: 0;
+  font: 400 15px var(--sans);
+}
+
+/* ---------- Calculate and Bit operations ---------- */
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.step {
+  display: block;
+  margin: 18px 0 6px;
+  font-weight: 600;
+}
+
+#calculator .step,
+.operands .step {
+  margin-top: 0;
+}
+
+.result {
+  padding: 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-large);
+  background: var(--accent-soft);
+}
+
+.result p {
+  margin: 4px 0 0;
+}
+
+.result .step {
+  margin: 0 0 4px;
+}
+
+.result strong {
+  display: block;
+  font: 700 clamp(24px, 3.4vw, 36px) / 1.2 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+#calculator-input {
+  padding: 12px;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-ligatures: none;
+}
+
+#calculator-symbols {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+#calculator-symbols button {
+  min-height: 56px;
+  padding: 4px 2px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+#calculator-symbols b {
+  display: block;
+  font: 700 18px/1.3 var(--mono);
+  font-variant-ligatures: none;
+}
+
+.result-rows {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 6px 0;
+  margin: 12px 0 0;
+}
+
+.result-rows dt {
+  color: var(--ink-soft);
+}
+
+.result-rows dd {
+  margin: 0;
+  font: 700 16px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+#calculator-examples {
+  align-items: center;
+  margin-top: 18px;
+}
+
+#calculator-examples code {
+  margin-left: 6px;
+  font-variant-ligatures: none;
+}
+
+.operands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.not-needed {
+  min-height: 52px;
+  margin: 0;
+  padding: 13px 12px;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+
+.operation-list {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.operation-list > span {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.operation-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The numbers in binary, one above the other, with the result under a line. */
+.sum {
+  margin: 14px 0;
+  font: 500 15px/1.6 var(--mono);
+}
+
+.sum div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+
+.sum div:last-child {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--edge);
+  font-weight: 700;
+}
+
+.sum span {
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+#mask-ranges {
+  flex: 0 1 200px;
+}
+
+#mask-output {
+  margin-top: 10px;
+  color: var(--ink);
+  font: 700 16px var(--mono);
+}
+
+#mask-output.error {
+  color: var(--error);
+}
+
+/* ---------- Hex dump ---------- */
+
+#word-table {
+  max-height: 440px;
+  margin-top: 12px;
+  overflow: auto;
+}
+
+#word-table:empty {
+  display: none;
+}
+
+#word-table td {
+  padding: 3px;
+}
+
+#word-table td:first-child {
+  padding-right: 12px;
+  color: var(--ink-soft);
+}
+
+#word-table td.ascii {
+  padding-left: 12px;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  white-space: pre;
+}
+
+#word-table button {
+  width: 100%;
+  padding: 0 8px;
+  border-color: transparent;
+  background: var(--chip);
+  font: 500 15px var(--mono);
+}
+
+#word-table button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+#word-table .highlighted,
+#dump-text .highlighted {
+  background: var(--highlight);
+  color: var(--on-highlight);
+}
+
+#dump-text {
+  max-height: 440px;
+  padding: 14px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--field);
+  font: 500 16px/26px var(--mono);
+  font-variant-ligatures: none;
+  overflow: auto;
+}
+
+#dump-text:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#dump-text:has([aria-invalid='true']) {
+  border-color: var(--error);
+}
+
+#dump-text p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+#dump-text .text-editor + p {
+  margin-top: 26px;
+}
+
+#dump-text i {
+  color: var(--ink-soft);
+  font-style: normal;
+  font-weight: 400;
+}
+
+#dump-text .highlighted {
+  border-radius: 3px;
+  color: var(--on-highlight);
+}
+
+#dump-text:empty,
+#dump-text-message:empty {
+  display: none;
+}
+
+/*
+ * The text box lies exactly on top of a coloured copy of its text, so words can
+ * light up behind it. Both need the same text settings, down to the letter.
+ */
+.text-editor {
+  display: grid;
+}
+
+.card .text-editor > * {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+
+.card .text-editor textarea {
+  height: 100%;
+  min-height: 0;
+  background: none;
+  box-shadow: none !important;
+  caret-color: var(--ink);
+  color: transparent;
+  outline: none;
+  overflow: hidden;
+  resize: none;
+}
+
+.text-editor textarea::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: transparent;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 980px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #bit-grid {
+    --columns: 4;
+  }
+}
+
+@media (max-width: 560px) {
+  .number-row {
+    grid-template-columns: minmax(0, 1fr) 84px;
+    gap: 4px 8px;
+  }
+
+  .number-row label {
+    grid-column: 1 / -1;
+  }
+
+  .meaning {
+    grid-template-columns: minmax(0, 1fr) 66px;
+    gap: 8px;
+  }
+
+  .card .meaning :is(input, textarea, [contenteditable='true']) {
+    padding: 8px;
+    font-size: 16px;
+  }
+
+  #bit-grid,
+  #bit-grid[data-size='16'] {
+    --columns: 2;
+  }
+
+  #calculator-symbols {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .operands {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

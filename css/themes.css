@@ -1,0 +1,420 @@
+/*
+ * Colours, corners and pictures for each theme. To keep everything in the same
+ * place when the theme changes, nothing here may change a size or a font.
+ *
+ * --hue is set on every card and --byte-hue on every group of four bits.
+ */
+
+/* ---------- Light: a flower bed, with a cat asleep beside it ---------- */
+
+[data-theme='light'] {
+  color-scheme: light;
+  --page: #f4f1fc;
+  --card: #fff;
+  --field: #f7f5fd;
+  --field-border: #d3cce8;
+  --ink: #1d1638;
+  --ink-soft: #5d567a;
+  --line: #e8e3f6;
+  --edge: #8f86b5;
+  --error: #b3123a;
+  --on-accent: #1d1638;
+  --highlight: #ffd94a;
+  --on-highlight: #1d1638;
+  --primary: #1d1638;
+  --on-primary: #fff;
+  --focus: #5b45e8;
+}
+
+[data-theme='light'] .card {
+  --accent: oklch(0.86 0.11 var(--hue));
+  --accent-soft: oklch(0.965 0.025 var(--hue));
+}
+
+[data-theme='light'] #garden {
+  display: block;
+}
+
+#flowers .stem {
+  fill: #78b488;
+  stroke: #78b488;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+#flowers .bud {
+  fill: #a9cfb2;
+}
+
+#flowers :is(.bud, .bloom) {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+#flowers .on .bud,
+#flowers g:not(.on) > .bloom {
+  transform: scale(0);
+}
+
+/* A small flower: five petals around a white middle. */
+[data-theme='light'] h2::before {
+  --petal: var(--accent) 5.6px, transparent 6.2px;
+  width: 26px;
+  margin: 0 2px;
+  background:
+    radial-gradient(circle, #fff 3px, transparent 3.6px),
+    radial-gradient(circle at 50% 24%, var(--petal)),
+    radial-gradient(circle at 76% 43%, var(--petal)),
+    radial-gradient(circle at 66% 72%, var(--petal)),
+    radial-gradient(circle at 34% 72%, var(--petal)),
+    radial-gradient(circle at 24% 43%, var(--petal)),
+    radial-gradient(circle, var(--accent) 6px, transparent 6.6px);
+  background-position: 50%;
+  background-repeat: no-repeat;
+  background-size: 26px 26px;
+}
+
+/* ---------- Night: a small city, with the same cat awake on a roof ---------- */
+
+[data-theme='night'] {
+  color-scheme: dark;
+  --page: #111214;
+  --card: #1b1c1f;
+  --field: #27282c;
+  --field-border: #46474c;
+  --ink: #f3efe2;
+  --ink-soft: #b5b3ab;
+  --line: #303136;
+  --edge: #7f7f80;
+  --frame: #34353a;
+  --error: #ff9d94;
+  --on-accent: #17181a;
+  --highlight: #ffd977;
+  --on-highlight: #17181a;
+  --primary: #ffd977;
+  --on-primary: #17181a;
+  --focus: #ffd977;
+}
+
+[data-theme='night'] .card {
+  --accent: oklch(0.82 0.12 var(--hue));
+  --accent-soft: #27282c;
+}
+
+/* Distant buildings, then stars, then the sky. They all end at the menu bar. */
+[data-theme='night'] .site-header {
+  --horizon: calc(100% - var(--header-overlap));
+  background:
+    url('../images/skyline.svg') 0 var(--horizon) repeat-x,
+    url('../images/stars.svg') 0 0 repeat-x,
+    linear-gradient(#0c0d0f, #25272c) 0 0 / 100% var(--horizon) no-repeat;
+}
+
+[data-theme='night'] #city {
+  display: block;
+}
+
+#windows rect {
+  fill: #474a51;
+  transition: fill 0.25s;
+}
+
+#windows .on {
+  fill: #ffd977;
+}
+
+.eyes-shut,
+.cat-asleep .eyes-open {
+  display: none;
+}
+
+.cat-asleep .eyes-shut {
+  display: inline;
+}
+
+.eyes-open {
+  transform-origin: 0 34px;
+  animation: blink 7s infinite;
+}
+
+@keyframes blink {
+  0%,
+  96%,
+  100% {
+    transform: none;
+  }
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* A lit window with four panes. */
+[data-theme='night'] h2::before {
+  width: 18px;
+  height: 22px;
+  margin: 0 6px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--card), var(--card)) 50% / 2px 100% no-repeat,
+    linear-gradient(var(--card), var(--card)) 50% / 100% 2px no-repeat,
+    var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+[data-theme='night'] .card .nibble button[aria-pressed='true'] {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--bit-color) 45%, transparent);
+}
+
+/* ---------- Funky: characters in front of a sunrise ---------- */
+
+[data-theme='funky'] {
+  color-scheme: light;
+  --page: #f1e8ff;
+  --card: #fff;
+  --field: #f6f1ff;
+  --ink: #2b1042;
+  --ink-soft: #634a7a;
+  --line: #e2d3f7;
+  --edge: #8d6cb0;
+  --frame: var(--ink);
+  --error: #b3123a;
+  --on-accent: #2b1042;
+  --highlight: #ffd02e;
+  --on-highlight: #2b1042;
+  --primary: #2b1042;
+  --on-primary: #fff;
+  --focus: #6a2bff;
+
+  --radius-card: 30px;
+  --radius-large: 20px;
+  --radius: 16px;
+  --radius-small: 13px;
+
+  /* The shadows are drawn inside, so outlines look thicker but take no more space. */
+  --button: #fff;
+  --button-border: var(--ink);
+  --button-shadow: inset 0 0 0 1px var(--ink);
+  --chip: #fff;
+}
+
+[data-theme='funky'] .card {
+  --accent: oklch(0.83 0.14 var(--hue));
+  --accent-soft: oklch(0.955 0.035 var(--hue));
+  --field: var(--accent-soft);
+  --field-border: oklch(0.87 0.07 var(--hue));
+  --field-shadow: inset 0 0 0 1px var(--field-border);
+}
+
+[data-theme='funky'] .site-title p {
+  color: var(--ink);
+}
+
+[data-theme='funky'] :is(.theme-picker, .menu) {
+  border-radius: 28px;
+  box-shadow: var(--button-shadow);
+}
+
+[data-theme='funky'] .theme-picker button {
+  border-radius: 22px;
+}
+
+[data-theme='funky'] .menu a {
+  border-radius: 20px;
+  color: var(--ink);
+}
+
+[data-theme='funky'] .menu a:hover {
+  background: var(--highlight);
+}
+
+[data-theme='funky'] .card button:hover,
+[data-theme='funky'] .card button.copied,
+[data-theme='funky'] .card button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+[data-theme='funky'] .card .choices button {
+  border-color: transparent;
+}
+
+[data-theme='funky'] .card :is(#word-table, .chips) button {
+  border-color: var(--field-border);
+  box-shadow: none;
+}
+
+[data-theme='funky'] #characters {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* The sun behind the characters, with rays across the whole header. */
+#characters::before {
+  --sun-size: 112px;
+  --below-menu: 34px;
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: calc(-1 * var(--below-menu));
+  left: 50%;
+  width: 6000px;
+  height: 700px;
+  margin-left: -3000px;
+  background:
+    radial-gradient(
+      circle at 50% calc(100% - var(--below-menu)),
+      #ffd02e var(--sun-size),
+      transparent calc(var(--sun-size) + 1px)
+    ),
+    repeating-conic-gradient(
+      from -6deg at 50% calc(100% - var(--below-menu)),
+      #ff86c2 0 12deg,
+      #ff9ed0 0 24deg
+    );
+}
+
+#characters button {
+  position: relative;
+  flex: 1 1 46px;
+  width: 46px;
+  max-width: 54px;
+  height: 50px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  background: var(--character-color);
+  transition:
+    height 0.25s cubic-bezier(0.3, 1.8, 0.5, 1),
+    background-color 0.2s;
+}
+
+#characters button:hover {
+  transform: translateY(-3px);
+}
+
+#characters button:nth-child(4n + 1) {
+  border-radius: 50% 50% 14px 14px;
+}
+
+#characters button:nth-child(4n + 2) {
+  border-radius: 15px;
+}
+
+#characters button:nth-child(4n + 3) {
+  border-radius: 50%;
+}
+
+#characters button:nth-child(4n) {
+  border-radius: 26px 10px;
+}
+
+/* Eyes: pupil, white and outline, drawn twice. */
+#characters button::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  width: 28px;
+  height: 12px;
+  margin-left: -14px;
+  background: radial-gradient(
+      circle at 7px 7px,
+      var(--ink) 2.6px,
+      #fff 3.1px 5.4px,
+      var(--ink) 5.9px 6.2px,
+      transparent 6.6px
+    )
+    0 0 / 14px 12px;
+}
+
+/* Mouth. */
+#characters button::after {
+  content: '';
+  position: absolute;
+  top: 29px;
+  left: 50%;
+  width: 12px;
+  height: 6px;
+  margin-left: -6px;
+  border-radius: 0 0 8px 8px;
+  background: var(--ink);
+}
+
+#characters button[aria-pressed='false'] {
+  height: 34px;
+  background: #fff3c4;
+}
+
+#characters button[aria-pressed='false']::before {
+  top: 11px;
+  height: 6px;
+  background: radial-gradient(
+      circle at 7px 0,
+      transparent 3.4px,
+      var(--ink) 3.9px 5.2px,
+      transparent 5.7px
+    )
+    0 0 / 14px 6px;
+}
+
+#characters button[aria-pressed='false']::after {
+  top: 21px;
+  width: 5px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+}
+
+/* A character's face beside each section name. */
+[data-theme='funky'] h2::before {
+  --eye: circle, var(--ink) 2.2px, #fff 2.7px 4.6px, var(--ink) 5.1px 5.4px, transparent 5.8px;
+  border: 2px solid var(--ink);
+  border-radius: 50% 50% 11px 11px;
+  background:
+    radial-gradient(var(--eye)) 1px 6px / 12px 12px no-repeat,
+    radial-gradient(var(--eye)) 13px 6px / 12px 12px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 20px / 8px 2px no-repeat,
+    var(--accent);
+}
+
+[data-theme='funky'] .card:nth-child(3n + 2) h2::before {
+  border-radius: 11px;
+}
+
+[data-theme='funky'] .card:nth-child(3n) h2::before {
+  border-radius: 19px 8px;
+}
+
+[data-theme='funky'] .card .nibble button:not([aria-pressed='true'], :hover) {
+  border-color: transparent;
+}
+
+[data-theme='funky'] .card .nibble button[aria-pressed='true'] {
+  --bit-color: oklch(0.83 0.15 var(--byte-hue));
+  box-shadow: var(--button-shadow);
+}
+
+[data-theme='funky'] .card .nibble button:nth-of-type(1) {
+  border-radius: 24px 24px 11px 11px;
+}
+
+[data-theme='funky'] .card .nibble button:nth-of-type(3) {
+  border-radius: 25px;
+}
+
+[data-theme='funky'] .card .nibble button:nth-of-type(4) {
+  border-radius: 22px 9px;
+}
+
+@media (max-width: 560px) {
+  [data-theme='funky'] #characters {
+    gap: 3px;
+  }
+
+  #characters::before {
+    --sun-size: 78px;
+  }
+}

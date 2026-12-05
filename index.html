@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bit Lab</title>
+    <meta name="description" content="Convert numbers, read them, and change them bit by bit.">
+    <link rel="icon" href="images/icon.svg">
+    <script>
+      // Pick the theme before anything is painted, so the page doesn't flash.
+      {
+        let theme;
+        try {
+          theme = JSON.parse(localStorage.getItem('bit-lab'))?.theme;
+        } catch {
+          // Use the device's setting.
+        }
+        const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        const isKnown = ['light', 'night', 'funky'].includes(theme);
+        document.documentElement.dataset.theme = isKnown ? theme : isDark ? 'night' : 'light';
+      }
+    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/panels.css">
+    <link rel="stylesheet" href="css/themes.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="header-content">
+        <div class="site-title">
+          <h1>Bit Lab</h1>
+          <p>Convert numbers, read them, and change them bit by bit</p>
+        </div>
+
+        <!-- One picture per theme. js/ui/header-art.js adds the parts that show bits. -->
+        <div class="header-art">
+          <div id="characters" role="group" aria-label="Last 8 bits, click to flip"></div>
+
+          <svg id="city" viewBox="0 0 450 126" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A city at night. Each window is one of the last 32 bits, and lit means 1.">
+            <title>Each window is one of the last 32 bits. Lit means 1.</title>
+            <path fill="#f3efe2" d="M350 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM84 8l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/>
+            <g class="moon">
+              <circle cx="402" cy="42" r="30" fill="#ffe6a3"/>
+              <g fill="#f0cd7c">
+                <circle cx="386" cy="26" r="4"/>
+                <circle cx="420" cy="58" r="5"/>
+                <circle cx="417" cy="24" r="2.5"/>
+              </g>
+              <path d="M387 41q5 4 10 0M407 41q5 4 10 0M397 51q5 5 10 0" fill="none" stroke="#5a4520" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+            <path class="buildings" fill="#30333a" d="M10 126V62h92v64zM110 126V18h62v108zM180 126V52h92v74zM280 126V26h62v100zM132 18V8h18v10zM309 26V4h3v22zM206 52v-7h-4V30l13-8 13 8v15h-4v7h-3v-7h-12v7z"/>
+            <g class="cat">
+              <path fill="#ff9d57" d="M34 62c-2-13 3-21 10-23l14-1c9 2 13 12 11 24zM31 34l2-13 8 6h8l8-6 2 13c0 8-6 13-14 13s-14-5-14-13z"/>
+              <path d="M60 58c16 4 26-6 17-17" fill="none" stroke="#ff9d57" stroke-width="5" stroke-linecap="round"/>
+              <g class="eyes-open" fill="#17181a">
+                <ellipse cx="39.5" cy="34" rx="2" ry="3"/>
+                <ellipse cx="50.5" cy="34" rx="2" ry="3"/>
+              </g>
+              <g fill="none" stroke="#17181a" stroke-width="1.6" stroke-linecap="round">
+                <path class="eyes-shut" d="M37 34q2.5 2 5 0M48 34q2.5 2 5 0"/>
+                <path d="M43 39.5q2 2 4 0"/>
+              </g>
+            </g>
+            <g id="windows"></g>
+          </svg>
+
+          <svg id="garden" viewBox="0 0 450 126" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Eight flowers and a sleeping cat. Each flower is one of the last 8 bits, and open means 1.">
+            <title>Each flower is one of the last 8 bits. Open means 1.</title>
+            <g id="flowers"></g>
+            <g class="cat">
+              <path fill="#ff9d57" d="M346 126c-3-24 14-37 40-37 27 0 43 14 41 37zM337 104l-1-16 10 6h13l10-6-1 16c1 11-6 17-16 17s-16-6-15-17z"/>
+              <path d="M422 118c-12 7-30 6-46 3" fill="none" stroke="#ef8238" stroke-width="7" stroke-linecap="round"/>
+              <path d="M342 105q3 2.5 6 0M356 105q3 2.5 6 0M350 111q2 2 4 0" fill="none" stroke="#1d1638" stroke-width="1.7" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="theme-picker" role="group" aria-label="Theme">
+          <button data-theme-choice="light">Light</button>
+          <button data-theme-choice="night">Night</button>
+          <button data-theme-choice="funky">Funky</button>
+        </div>
+      </div>
+    </header>
+
+    <nav aria-label="Sections">
+      <div class="menu">
+        <a href="#converter">Convert</a>
+        <a href="#meanings"><span class="long-name">Text and addresses</span><span class="short-name">Text</span></a>
+        <a href="#bits">Bits</a>
+        <a href="#calculator"><span class="long-name">Calculate</span><span class="short-name">Calc</span></a>
+        <a href="#operations"><span class="long-name">Bit operations</span><span class="short-name">Ops</span></a>
+        <a href="#hex-dump"><span class="long-name">Hex dump</span><span class="short-name">Dump</span></a>
+        <a href="#recent">Recent</a>
+      </div>
+    </nav>
+
+    <main>
+      <section class="card wide" id="converter" style="--hue: 25">
+        <div class="toolbar">
+          <h2>Convert</h2>
+          <button data-undo aria-label="Undo the last change to the number">Undo</button>
+          <button id="clear-number">Clear</button>
+        </div>
+        <div class="number-row">
+          <label for="hex-input">Hex</label>
+          <textarea id="hex-input" rows="1" data-autosize spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <button data-copy-field="hex-input" aria-label="Copy hex">Copy</button>
+        </div>
+        <div class="number-row">
+          <label for="decimal-input">Decimal</label>
+          <textarea id="decimal-input" rows="1" data-autosize spellcheck="false" autocomplete="off"></textarea>
+          <button data-copy-field="decimal-input" aria-label="Copy decimal">Copy</button>
+        </div>
+        <div class="number-row">
+          <label for="binary-input">Binary</label>
+          <textarea id="binary-input" rows="1" data-autosize spellcheck="false" autocomplete="off"></textarea>
+          <button data-copy-field="binary-input" aria-label="Copy binary">Copy</button>
+        </div>
+        <div class="number-row">
+          <label for="little-endian-input">Little endian <small id="little-endian-width"></small></label>
+          <textarea id="little-endian-input" rows="1" data-autosize spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <button data-copy-field="little-endian-input" aria-label="Copy little endian hex">Copy</button>
+        </div>
+        <p class="hint" id="converter-message" role="status"></p>
+        <div class="switches">
+          <label><input type="checkbox" id="signed-option">Signed decimal</label>
+          <label><input type="checkbox" id="prefix-option">Copy with 0x, 0b</label>
+          <label><input type="checkbox" id="uppercase-option">Uppercase hex</label>
+        </div>
+      </section>
+
+      <section class="card narrow" id="meanings" style="--hue: 75">
+        <div class="toolbar">
+          <h2>Text and addresses</h2>
+        </div>
+        <div id="meaning-list">
+          <div class="meaning">
+            <div>
+              <label id="ascii-label">ASCII text</label>
+              <span id="ascii-input" contenteditable="true" role="textbox" aria-labelledby="ascii-label" data-placeholder="Hello" spellcheck="false" autocapitalize="off" autocorrect="off"></span>
+              <small id="ascii-note"></small>
+            </div>
+            <button data-copy-meaning="ascii" aria-label="Copy ASCII">Copy</button>
+          </div>
+          <div class="meaning">
+            <div>
+              <label for="ipv4-input">IPv4</label>
+              <input id="ipv4-input" placeholder="192.168.1.100" spellcheck="false" autocomplete="off">
+              <small id="ipv4-note"></small>
+            </div>
+            <button data-copy-meaning="ipv4" aria-label="Copy IPv4">Copy</button>
+          </div>
+          <div class="meaning">
+            <div>
+              <label for="ipv6-input">IPv6</label>
+              <textarea id="ipv6-input" rows="1" data-autosize placeholder="2001:db8::1" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+              <small id="ipv6-note"></small>
+            </div>
+            <button data-copy-meaning="ipv6" aria-label="Copy IPv6">Copy</button>
+          </div>
+          <div class="meaning">
+            <div>
+              <label for="mac-input">MAC address</label>
+              <input id="mac-input" placeholder="00:1a:2b:3c:4d:5e" spellcheck="false" autocomplete="off" autocapitalize="off">
+              <small id="mac-note"></small>
+            </div>
+            <button data-copy-meaning="mac" aria-label="Copy MAC address">Copy</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="bits" style="--hue: 292">
+        <div class="toolbar">
+          <h2>Bits</h2>
+          <button data-undo aria-label="Undo the last change to the number">Undo</button>
+          <button id="swap-bytes">Swap bytes</button>
+          <div class="choices width-choices" role="group" aria-label="Bit width">
+            <button data-width="8">8</button>
+            <button data-width="16">16</button>
+            <button data-width="32">32</button>
+            <button data-width="64">64</button>
+            <button data-width="128">128</button>
+            <span>bits</span>
+          </div>
+        </div>
+        <output id="bits-summary"></output>
+        <div id="bit-grid" role="group" aria-label="Bits, click to flip"></div>
+        <p id="bit-count"></p>
+        <div class="controls">
+          <label for="range-from">Read bits</label>
+          <input class="bit-number" id="range-from" inputmode="numeric" autocomplete="off">
+          <label for="range-to">to</label>
+          <input class="bit-number" id="range-to" inputmode="numeric" autocomplete="off">
+          <button id="copy-range">Copy field</button>
+          <button id="open-range" hidden>Open in converter</button>
+          <button id="clear-range" hidden>Clear range</button>
+          <output id="range-value" for="range-from range-to"></output>
+        </div>
+        <p class="hint">Click a bit to flip it. Drag across bits to read them as one number.</p>
+      </section>
+
+      <section class="card" id="calculator" style="--hue: 350">
+        <div class="toolbar">
+          <h2>Calculate</h2>
+          <div class="choices width-choices" role="group" aria-label="Bit width for calculating">
+            <button data-calculator-width="8">8</button>
+            <button data-calculator-width="16">16</button>
+            <button data-calculator-width="32">32</button>
+            <button data-calculator-width="64">64</button>
+            <span>bits</span>
+          </div>
+        </div>
+        <div class="columns">
+          <div>
+            <label class="step" for="calculator-input">Type a calculation</label>
+            <textarea class="large-field" id="calculator-input" rows="1" data-autosize aria-describedby="calculator-help" spellcheck="false" autocomplete="off" autocapitalize="off">0x7f20 + 0x1c8</textarea>
+            <div id="calculator-symbols" role="group" aria-label="Add a symbol">
+              <button data-symbol="+"><b>+</b>add</button>
+              <button data-symbol="-"><b>-</b>subtract</button>
+              <button data-symbol="*"><b>*</b>multiply</button>
+              <button data-symbol="/"><b>/</b>divide</button>
+              <button data-symbol="%"><b>%</b>remainder</button>
+              <button data-symbol="()"><b>( )</b>group</button>
+              <button data-symbol="&amp;"><b>&amp;</b>AND</button>
+              <button data-symbol="|"><b>|</b>OR</button>
+              <button data-symbol="^"><b>^</b>XOR</button>
+              <button data-symbol="~"><b>~</b>NOT</button>
+              <button data-symbol="&lt;&lt;"><b>&lt;&lt;</b>shift left</button>
+              <button data-symbol="&gt;&gt;"><b>&gt;&gt;</b>shift right</button>
+            </div>
+            <p class="hint" id="calculator-help">Start hex with 0x. Digits alone are decimal. Division drops the remainder. Use brackets to choose what comes first. Without them, the order is the same as in C.</p>
+          </div>
+          <div class="result">
+            <p class="step">Result</p>
+            <div id="calculator-output" aria-live="polite"></div>
+            <div class="controls">
+              <button class="primary" id="copy-calculation">Copy hex</button>
+              <button id="open-calculation">Open in converter</button>
+            </div>
+          </div>
+        </div>
+        <div class="chips" id="calculator-examples" role="group" aria-label="Examples">
+          <span>Try one:</span>
+          <button data-example="0x7f20 + 0x1c8">Add an offset <code>0x7f20 + 0x1c8</code></button>
+          <button data-example="0x9000 - 0x7f20">Size between two addresses <code>0x9000 - 0x7f20</code></button>
+          <button data-example="(0x1234 &gt;&gt; 4) &amp; 0xff">Read bits 4 to 11 <code>(0x1234 &gt;&gt; 4) &amp; 0xff</code></button>
+          <button data-example="64 * 1024">64 KB in bytes <code>64 * 1024</code></button>
+        </div>
+      </section>
+
+      <section class="card" id="operations" style="--hue: 50">
+        <div class="toolbar">
+          <h2>Bit operations</h2>
+          <div class="choices width-choices" role="group" aria-label="Bit width for operations">
+            <button data-operation-width="8">8</button>
+            <button data-operation-width="16">16</button>
+            <button data-operation-width="32">32</button>
+            <button data-operation-width="64">64</button>
+            <span>bits</span>
+          </div>
+        </div>
+        <div class="columns">
+          <div>
+            <div class="operands">
+              <div>
+                <label class="step" for="first-number">First number</label>
+                <input class="large-field" id="first-number" value="0x1234" spellcheck="false" autocomplete="off">
+              </div>
+              <div id="second-number-field">
+                <label class="step" for="second-number">Second number</label>
+                <input class="large-field" id="second-number" value="0xff0" spellcheck="false" autocomplete="off">
+              </div>
+              <div id="amount-field">
+                <label class="step" for="amount" id="amount-label"></label>
+                <input class="large-field" id="amount" value="4" inputmode="numeric" autocomplete="off">
+              </div>
+              <div id="nothing-field">
+                <p class="step">Second number</p>
+                <p class="not-needed">Not needed for NOT</p>
+              </div>
+            </div>
+            <p class="hint">Start hex with 0x. A number with only digits 0 to 9 is read as decimal.</p>
+            <p class="step" id="operation-label">Choose what to do</p>
+            <div class="operation-list" role="group" aria-labelledby="operation-label">
+              <span>Combine</span>
+              <div>
+                <button data-operation="and">AND</button>
+                <button data-operation="or">OR</button>
+                <button data-operation="xor">XOR</button>
+                <button data-operation="not">NOT</button>
+              </div>
+              <span>Shift</span>
+              <div>
+                <button data-operation="shl" aria-label="Shift left">Left</button>
+                <button data-operation="shr" aria-label="Shift right">Right</button>
+                <button data-operation="sar" aria-label="Shift right, keep sign">Right, keep sign</button>
+              </div>
+              <span>Rotate</span>
+              <div>
+                <button data-operation="rol" aria-label="Rotate left">Left</button>
+                <button data-operation="ror" aria-label="Rotate right">Right</button>
+              </div>
+              <span>One bit</span>
+              <div>
+                <button data-operation="set">Set</button>
+                <button data-operation="clear">Clear</button>
+                <button data-operation="flip">Flip</button>
+              </div>
+            </div>
+          </div>
+          <div class="result">
+            <p class="step">Result</p>
+            <div id="operation-output" aria-live="polite"></div>
+            <div class="controls">
+              <button class="primary" id="copy-result">Copy result</button>
+              <button id="reuse-result">Continue from this result</button>
+              <button id="open-result">Open in converter</button>
+            </div>
+          </div>
+        </div>
+        <div class="subsection">
+          <h3>Mask builder</h3>
+          <p class="hint">Turns a range of bits into a mask. For example, 11:4 covers bits 4 to 11.</p>
+          <div class="controls">
+            <label for="mask-ranges">Bits</label>
+            <input id="mask-ranges" value="11:4" autocomplete="off">
+            <button id="copy-mask">Copy mask</button>
+            <button id="use-mask">Use in the operation above</button>
+          </div>
+          <p class="hint" id="mask-output"></p>
+        </div>
+      </section>
+
+      <section class="card" id="hex-dump" style="--hue: 250">
+        <div class="toolbar">
+          <h2>Hex dump</h2>
+          <div class="choices" role="group" aria-label="Input format">
+            <span>Input</span>
+            <button data-dump-format="dump">Dump</button>
+            <button data-dump-format="plain">Plain hex</button>
+          </div>
+          <div class="choices" role="group" aria-label="Word size">
+            <span>Words</span>
+            <button data-word-size="16">16</button>
+            <button data-word-size="32">32</button>
+            <button data-word-size="64">64</button>
+          </div>
+          <div class="choices" role="group" aria-label="Endian swap">
+            <span>Swap</span>
+            <button data-swap-size="0">Off</button>
+            <button data-swap-size="16">16-bit</button>
+            <button data-swap-size="32">32-bit</button>
+          </div>
+        </div>
+        <textarea id="dump-input" rows="4" spellcheck="false" aria-label="Hex input">0000: 4865 6c6c 6f2c 2077 6f72 6c64 2100 0000
+0010: c0a8 0164 3fc0 0000 dead beef 1234 5678</textarea>
+        <div class="controls">
+          <button id="clear-dump">Clear</button>
+          <button id="copy-dump-hex">Copy hex</button>
+        </div>
+        <p class="hint" id="dump-message" role="status"></p>
+        <div id="word-table"></div>
+        <div class="subsection" id="dump-text-section">
+          <div class="toolbar">
+            <h3>As text</h3>
+            <button id="undo-text-edits" hidden>Undo edits</button>
+            <button id="copy-dump-text">Copy text</button>
+          </div>
+          <div id="dump-text"></div>
+          <p class="hint error" id="dump-text-message" role="status"></p>
+          <p class="hint">Edit this text and the hex above changes with it. Each dim dot is one byte that isn't text. If letters look out of order, try Swap. Point at a word in the table to find it here, or at text here to find its word.</p>
+        </div>
+      </section>
+
+      <section class="card" id="recent" style="--hue: 155">
+        <div class="toolbar">
+          <h2>Recent</h2>
+          <button id="clear-recent">Clear recent</button>
+        </div>
+        <div class="chips" id="recent-list"></div>
+      </section>
+    </main>
+
+    <div id="toast" role="status"></div>
+  </body>
+</html>

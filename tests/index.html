@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bit Lab tests</title>
+    <style>
+      body {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 0 16px;
+        color-scheme: light dark;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+
+      h2 {
+        margin: 28px 0 4px;
+        font-size: 18px;
+      }
+
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      li::before {
+        content: '✓ ';
+        color: light-dark(#18794e, #63d297);
+      }
+
+      li.failed::before {
+        content: '✗ ';
+        color: light-dark(#c62a2f, #ff9592);
+      }
+
+      pre {
+        margin: 4px 0 12px 20px;
+        white-space: pre-wrap;
+      }
+
+      /* The page under test, out of sight but laid out at desktop size. */
+      iframe {
+        position: fixed;
+        left: -5000px;
+        width: 1200px;
+        height: 900px;
+      }
+    </style>
+    <script type="module" src="run.js"></script>
+  </head>
+
+  <body>
+    <h1>Bit Lab tests</h1>
+    <p id="summary" role="status">Running…</p>
+    <div id="results"></div>
+  </body>
+</html>

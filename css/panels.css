@@ -21,6 +21,27 @@
   font-weight: 400;
 }
 
+/* "at 32 bits" under Little endian: looks like a note, but clicking it changes the width. */
+.card .width-switch {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.card .width-switch:hover {
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
 .card .number-row textarea {
   min-height: 58px;
   padding: 14px;
@@ -38,14 +59,31 @@
   padding: 0;
 }
 
+/* A line under the field, such as the Size row's other units. */
+.row-note {
+  grid-column: 2 / -1;
+  margin-top: -2px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.row-note:empty {
+  display: none;
+}
+
+.row-note.error {
+  color: var(--error);
+}
+
 /* ---------- Text and addresses ---------- */
 
-#meaning-list {
+#address-list {
   display: grid;
   gap: 4px;
 }
 
-.meaning {
+.address-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 84px;
   align-items: center;
@@ -55,26 +93,26 @@
   border: 1px solid transparent;
 }
 
-.meaning :is(label, small) {
+.address-row :is(label, small) {
   display: block;
   color: var(--ink-soft);
   font-size: 14px;
   line-height: 1.35;
 }
 
-.meaning small:empty {
+.address-row small:empty {
   display: none;
 }
 
-.meaning small.error {
+.address-row small.error {
   color: var(--error);
 }
 
-.meaning button {
+.address-row button {
   padding: 0;
 }
 
-.card .meaning :is(input, textarea, [contenteditable='true']) {
+.card .address-row :is(input, textarea, [contenteditable='true']) {
   display: block;
   width: 100%;
   margin: 4px 0;
@@ -85,7 +123,7 @@
   overflow-wrap: anywhere;
 }
 
-.meaning ::placeholder {
+.address-row ::placeholder {
   color: var(--ink-soft);
   font-weight: 500;
   opacity: 1;
@@ -548,16 +586,18 @@
     gap: 4px 8px;
   }
 
-  .number-row label {
+  .number-row label,
+  .row-label,
+  .row-note {
     grid-column: 1 / -1;
   }
 
-  .meaning {
+  .address-row {
     grid-template-columns: minmax(0, 1fr) 66px;
     gap: 8px;
   }
 
-  .card .meaning :is(input, textarea, [contenteditable='true']) {
+  .card .address-row :is(input, textarea, [contenteditable='true']) {
     padding: 8px;
     font-size: 16px;
   }

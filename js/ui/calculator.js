@@ -51,10 +51,16 @@ function describeWrapping({ wrapped }, value, resultWidth) {
     wrapped === null ? 'there is no answer' : `the answer is 0x${formatHex(wrapped)}`;
 
   if (resultWidth > width) {
-    return `This doesn't fit in ${width} bits, so it's shown at ${resultWidth}. If every step keeps only ${width} bits, ${wrappedAnswer}.`;
+    return (
+      `This doesn't fit in ${width} bits, so it's shown at ${resultWidth}. ` +
+      `If every step keeps only ${width} bits, ${wrappedAnswer}.`
+    );
   }
   if (wrapped !== value) {
-    return `A step goes below 0 or past ${width} bits. If every step keeps only ${width} unsigned bits, ${wrappedAnswer}.`;
+    return (
+      `A step goes below 0 or past ${width} bits. ` +
+      `If every step keeps only ${width} unsigned bits, ${wrappedAnswer}.`
+    );
   }
   return '';
 }

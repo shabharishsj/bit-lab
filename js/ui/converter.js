@@ -94,6 +94,19 @@ function setWidth(width) {
   showMessage(message);
 }
 
+/** Whether the number would keep every bit at this width. */
+function fitsWidth(width) {
+  if (state.value === null) return true;
+  const shown = signedOrNot(state.value, state.width);
+  return signedOrNot(toUnsigned(shown, width), width) === shown;
+}
+
+/** Move to the next width the number fits, going back to the smallest after the largest. */
+function cycleWidth() {
+  const widths = WIDTHS.filter(fitsWidth);
+  setWidth(widths[(widths.indexOf(state.width) + 1) % widths.length]);
+}
+
 /** Read pasted text as a number in any base, and say so if it isn't one. */
 export function pasteNumber(text) {
   const parsed = parseAnyNumber(text);
@@ -227,7 +240,7 @@ export function setUpConverter() {
   on('clear-number', 'click', () => {
     clearNumber();
     showMessage(HINT);
-    byId('hex-input').focus();
+    byId('decimal-input').focus();
   });
 
   // Moving to another field ends a run of typing, so undo can stop there.
@@ -242,6 +255,7 @@ export function setUpConverter() {
   }
 
   const markWidth = connectChoices('data-width', (width) => setWidth(Number(width)));
+  on('little-endian-width', 'click', cycleWidth);
 
   onNumberChange((source) => {
     for (const id of Object.keys(FIELDS)) {
@@ -252,7 +266,12 @@ export function setUpConverter() {
     for (const button of undoButtons) button.disabled = !canUndo();
     markWidth(state.width);
 
-    byId('little-endian-width').textContent = `at ${state.width} bits`;
+    const widthSwitch = byId('little-endian-width');
+    widthSwitch.textContent = `at ${state.width} bits`;
+    widthSwitch.setAttribute(
+      'aria-label',
+      `Little endian is shown at ${state.width} bits. Change the size`,
+    );
     byId('bits-summary').textContent =
       state.value === null ? '' : `0x${formatHex(state.value)} = ${formatDecimal()}`;
   });

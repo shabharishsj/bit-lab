@@ -6,12 +6,12 @@ import { parseSize } from '../lib/sizes.js';
 import { pasteNumber, showMessage } from './converter.js';
 import { showToast } from './dom.js';
 import { pasteDump } from './hexdump.js';
-import { loadMeaning } from './meanings.js';
+import { loadReading } from './readings.js';
 import { rememberNumber } from './recent.js';
 
 // Each is tried in turn. A size needs a unit, or it would take every plain number.
 // E has to be written EB, because 1e on its own is a hex number.
-const MEANINGS = [
+const READINGS = [
   { kind: 'ipv4', name: 'IPv4 address', parse: parseIpv4 },
   { kind: 'mac', name: 'MAC address', parse: (text) => parseMac(text) },
   { kind: 'ipv6', name: 'IPv6 address', parse: parseIpv6 },
@@ -34,10 +34,10 @@ function pasteAnything(text) {
     pasteDump(text);
     return;
   }
-  for (const { kind, name, parse } of MEANINGS) {
+  for (const { kind, name, parse } of READINGS) {
     const value = parse(text);
     if (value === null) continue;
-    loadMeaning(kind, value);
+    loadReading(kind, value);
     rememberNumber();
     showMessage(`Pasted as ${name}.`);
     showToast(`Pasted ${name}`);

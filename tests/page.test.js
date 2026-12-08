@@ -97,11 +97,30 @@ describe('Page', (test) => {
   );
 
   test(
+    "changes the little endian width, but never to one the number doesn't fit",
+    withPage(({ type, click, valueOf, textOf }) => {
+      type('hex-input', '0x1234');
+      const shown = () => [textOf('little-endian-width'), valueOf('little-endian-input')];
+      click('#little-endian-width');
+      equal(shown(), ['at 64 bits', '0x3412000000000000']);
+      click('#little-endian-width');
+      click('#little-endian-width'); // 128 bits, then back to 16, since 8 is too small
+      equal(shown(), ['at 16 bits', '0x3412']);
+      equal(valueOf('hex-input'), '0x1234');
+
+      type('hex-input', '0x123456789'); // needs 64 bits, so only 64 and 128 are offered
+      for (let i = 0; i < 3; i++) click('#little-endian-width');
+      equal(textOf('little-endian-width'), 'at 128 bits');
+      equal(valueOf('hex-input'), '0x123456789');
+    }),
+  );
+
+  test(
     'reads and shows sizes',
     withPage(({ type, valueOf, textOf }) => {
       type('size-input', '1.5 MB');
       equal(valueOf('hex-input'), '0x180000');
-      equal(textOf('size-note'), '1,572,864 bytes: 1,536 KB, 1.5 MB, ≈0.001 GB. 1 KB is 1024 bytes.');
+      equal(textOf('size-note'), '1,572,864 bytes: 1,536 KB, 1.5 MB, ≈0.001 GB');
 
       type('hex-input', '0x401');
       equal(valueOf('size-input'), '≈1.001 KB');

@@ -1,7 +1,7 @@
 // A number read as a count of bytes, from KB up to EB. A kilobyte here is
 // 1024 bytes, as in memory sizes and file offsets. A full 64-bit number is 16 EB.
 
-export const UNITS = [
+const UNITS = [
   { name: 'KB', bytes: 1n << 10n },
   { name: 'MB', bytes: 1n << 20n },
   { name: 'GB', bytes: 1n << 30n },
@@ -14,7 +14,7 @@ const DECIMALS = 3;
 const SCALE = 10n ** BigInt(DECIMALS);
 
 /** 1234567 becomes "1,234,567". */
-export const withCommas = (value) => value.toString().replace(/\B(?=(\d{3})+$)/g, ',');
+const withCommas = (value) => value.toString().replace(/\B(?=(\d{3})+$)/g, ',');
 
 /** "1 byte", "4,096 bytes". */
 export const formatBytes = (bytes) => `${withCommas(bytes)} ${bytes === 1n ? 'byte' : 'bytes'}`;
@@ -23,7 +23,7 @@ export const formatBytes = (bytes) => `${withCommas(bytes)} ${bytes === 1n ? 'by
  * `bytes` in a unit, to at most three decimals. Returns { text, isExact },
  * where `isExact` is false when the decimals were rounded.
  */
-export function inUnit(bytes, unitBytes) {
+function inUnit(bytes, unitBytes) {
   const thousandths = bytes * SCALE;
   const isExact = thousandths % unitBytes === 0n;
   const rounded = (thousandths * 2n + unitBytes) / (2n * unitBytes); // half rounds up

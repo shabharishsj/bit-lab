@@ -1,4 +1,9 @@
-// The number read as text, as an address or as a size. Typing in any of these sets the number.
+// Fields that read the number another way: as ASCII text, an IPv4, IPv6 or MAC
+// address, or a size in bytes. Typing in any of them sets the number.
+//
+// To add one, give it an entry in READINGS and put its field, note and Copy
+// button in index.html, with the ids <kind>-input and <kind>-note. The field
+// can go in any card: Size, for example, is in Convert.
 
 import {
   formatAscii,
@@ -18,12 +23,29 @@ import { formatBytes, formatNearbyUnits, formatSize, parseSize } from '../lib/si
 import { onNumberChange, state, updateNumber } from '../state.js';
 import { makeAsciiInput } from './ascii-input.js';
 import { HINT, showMessage } from './converter.js';
-import { byId, copyText, formatByte, on, onEnter, resizeFields, showToast } from './dom.js';
+import {
+  byId,
+  copyText,
+  findAll,
+  formatByte,
+  on,
+  onEnter,
+  resizeFields,
+  showToast,
+} from './dom.js';
 import { rememberNumber } from './recent.js';
 
-// `name` is for messages. `bits` is the most a number can have to be shown.
-// `width` picks the size a typed value is given.
-const MEANINGS = {
+// Each reading has:
+//   parse    text to a number, or null if the text can't be read
+//   format   a number to text for the field
+//   bits     the most bits a number can have and still be shown
+//   width    the width to give a number typed here
+//   help     shown when what's typed can't be read
+// and, if it needs them:
+//   name     for the "too long" note, such as "IPv4"
+//   copied   what Copy gives, when it differs from what's shown
+//   note     a line under the field for a given number
+const READINGS = {
   ascii: {
     bits: 128,
     parse: parseAscii,
@@ -70,7 +92,7 @@ const MEANINGS = {
     width: (value) => widthFor(value, state.chosenWidth),
     help: 'Type a size, such as 4 KB or 1.5 TB, in whole bytes',
     note: (value) =>
-      `${formatBytes(value)}: ${formatNearbyUnits(value).join(', ')}. 1 KB is 1024 bytes.`,
+      `${formatBytes(value)}: ${formatNearbyUnits(value).join(', ')}`,
   },
 };
 
@@ -79,8 +101,8 @@ const noteOf = (kind) => byId(`${kind}-note`);
 
 const examples = {};
 
-function drawMeaning(kind, source) {
-  const { name, bits, format, note } = MEANINGS[kind];
+function drawReading(kind, source) {
+  const { name, bits, format, note } = READINGS[kind];
   const { value } = state;
   const input = inputOf(kind);
   const isTooLong = value !== null && value > maxValue(bits);
@@ -100,13 +122,13 @@ function drawMeaning(kind, source) {
   noteOf(kind).classList.remove('error');
 }
 
-function drawMeanings(source = null) {
-  for (const kind of Object.keys(MEANINGS)) drawMeaning(kind, source);
+function drawReadings(source = null) {
+  for (const kind of Object.keys(READINGS)) drawReading(kind, source);
 }
 
-/** Set the number from an address or text. `source` is the field it's typed in. */
-export function loadMeaning(kind, value, source = null) {
-  const width = value === null ? state.chosenWidth : MEANINGS[kind].width(value);
+/** Set the number from a reading. `source` is the id of the field it was typed in. */
+export function loadReading(kind, value, source = null) {
+  const width = value === null ? state.chosenWidth : READINGS[kind].width(value);
   updateNumber({ value, width }, source);
 }
 
@@ -114,38 +136,38 @@ function readInput(kind) {
   const input = inputOf(kind);
   const isAscii = kind === 'ascii';
   const text = isAscii ? input.value : input.value.trim(); // spaces are text too
-  const value = MEANINGS[kind].parse(text);
+  const value = READINGS[kind].parse(text);
 
   if (value !== null || (isAscii && !text)) {
-    loadMeaning(kind, value, input.id);
+    loadReading(kind, value, input.id);
     showMessage(HINT);
     return;
   }
   input.setAttribute('aria-invalid', 'true');
-  noteOf(kind).textContent = MEANINGS[kind].help;
+  noteOf(kind).textContent = READINGS[kind].help;
   noteOf(kind).classList.add('error');
   resizeFields();
 }
 
-function copyMeaning(kind, button) {
+function copyReading(kind, button) {
   const { value } = state;
   if (value === null) {
     showToast('Enter a number first.');
     return;
   }
-  if (value > maxValue(MEANINGS[kind].bits)) {
+  if (value > maxValue(READINGS[kind].bits)) {
     showToast("Out of range, so there's nothing to copy.");
     return;
   }
-  const text = (MEANINGS[kind].copied ?? MEANINGS[kind].format)(value);
+  const text = (READINGS[kind].copied ?? READINGS[kind].format)(value);
   if (text) copyText(text, button);
   else showToast("There's no text to copy.");
 }
 
-export function setUpMeanings() {
+export function setUpReadings() {
   makeAsciiInput(byId('ascii-input'));
 
-  for (const kind of Object.keys(MEANINGS)) {
+  for (const kind of Object.keys(READINGS)) {
     const input = inputOf(kind);
     examples[kind] = input.placeholder;
 
@@ -155,7 +177,7 @@ export function setUpMeanings() {
       if (!input.hasAttribute('aria-invalid')) rememberNumber();
     });
     input.addEventListener('blur', () => {
-      drawMeanings();
+      drawReadings();
       resizeFields();
     });
     onEnter(input, () => input.blur());
@@ -167,10 +189,9 @@ export function setUpMeanings() {
     byId('ascii-input').select();
   });
 
-  on('meaning-list', 'click', (event) => {
-    const button = event.target.closest('[data-copy-meaning]');
-    if (button) copyMeaning(button.dataset.copyMeaning, button);
-  });
+  for (const button of findAll('[data-copy-reading]')) {
+    button.addEventListener('click', () => copyReading(button.dataset.copyReading, button));
+  }
 
-  onNumberChange(drawMeanings);
+  onNumberChange(drawReadings);
 }

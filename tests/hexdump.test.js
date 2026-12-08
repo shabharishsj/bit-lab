@@ -25,7 +25,9 @@ const EXAMPLES = [
   },
   {
     from: 'hexdump -C, with its closing offset',
-    text: '00000010  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 21 00 00 00  |Hello, world!...|\n00000020',
+    text:
+      '00000010  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 21 00 00 00  |Hello, world!...|\n' +
+      '00000020',
     expected: [`10:${HELLO}`],
   },
   {

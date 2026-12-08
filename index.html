@@ -42,7 +42,8 @@
           <svg id="city" viewBox="0 0 450 126" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A city at night. Each window is one of the last 32 bits, and lit means 1.">
             <title>Each window is one of the last 32 bits. Lit means 1.</title>
             <path fill="#f3efe2" d="M350 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM84 8l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/>
-            <g class="moon">
+            <!-- The moon, with a sleepy face -->
+            <g>
               <circle cx="402" cy="42" r="30" fill="#ffe6a3"/>
               <g fill="#f0cd7c">
                 <circle cx="386" cy="26" r="4"/>
@@ -51,7 +52,8 @@
               </g>
               <path d="M387 41q5 4 10 0M407 41q5 4 10 0M397 51q5 5 10 0" fill="none" stroke="#5a4520" stroke-width="2.2" stroke-linecap="round"/>
             </g>
-            <path class="buildings" fill="#30333a" d="M10 126V62h92v64zM110 126V18h62v108zM180 126V52h92v74zM280 126V26h62v100zM132 18V8h18v10zM309 26V4h3v22zM206 52v-7h-4V30l13-8 13 8v15h-4v7h-3v-7h-12v7z"/>
+            <!-- The buildings -->
+            <path fill="#30333a" d="M10 126V62h92v64zM110 126V18h62v108zM180 126V52h92v74zM280 126V26h62v100zM132 18V8h18v10zM309 26V4h3v22zM206 52v-7h-4V30l13-8 13 8v15h-4v7h-3v-7h-12v7z"/>
             <g class="cat">
               <path fill="#ff9d57" d="M34 62c-2-13 3-21 10-23l14-1c9 2 13 12 11 24zM31 34l2-13 8 6h8l8-6 2 13c0 8-6 13-14 13s-14-5-14-13z"/>
               <path d="M60 58c16 4 26-6 17-17" fill="none" stroke="#ff9d57" stroke-width="5" stroke-linecap="round"/>
@@ -89,7 +91,7 @@
     <nav aria-label="Sections">
       <div class="menu">
         <a href="#converter">Convert</a>
-        <a href="#meanings"><span class="long-name">Text and addresses</span><span class="short-name">Text</span></a>
+        <a href="#text-and-addresses"><span class="long-name">Text and addresses</span><span class="short-name">Text</span></a>
         <a href="#bits">Bits</a>
         <a href="#calculator"><span class="long-name">Calculate</span><span class="short-name">Calc</span></a>
         <a href="#operations"><span class="long-name">Bit operations</span><span class="short-name">Ops</span></a>
@@ -106,14 +108,22 @@
           <button id="clear-number">Clear</button>
         </div>
         <div class="number-row">
+          <label for="decimal-input">Decimal</label>
+          <textarea id="decimal-input" rows="1" data-autosize spellcheck="false" autocomplete="off"></textarea>
+          <button data-copy-field="decimal-input" aria-label="Copy decimal">Copy</button>
+        </div>
+        <div class="number-row">
           <label for="hex-input">Hex</label>
           <textarea id="hex-input" rows="1" data-autosize spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
           <button data-copy-field="hex-input" aria-label="Copy hex">Copy</button>
         </div>
         <div class="number-row">
-          <label for="decimal-input">Decimal</label>
-          <textarea id="decimal-input" rows="1" data-autosize spellcheck="false" autocomplete="off"></textarea>
-          <button data-copy-field="decimal-input" aria-label="Copy decimal">Copy</button>
+          <div class="row-label">
+            <label for="little-endian-input">Little endian</label>
+            <button class="width-switch" id="little-endian-width" title="Change the size"></button>
+          </div>
+          <textarea id="little-endian-input" rows="1" data-autosize spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <button data-copy-field="little-endian-input" aria-label="Copy little endian hex">Copy</button>
         </div>
         <div class="number-row">
           <label for="binary-input">Binary</label>
@@ -121,9 +131,10 @@
           <button data-copy-field="binary-input" aria-label="Copy binary">Copy</button>
         </div>
         <div class="number-row">
-          <label for="little-endian-input">Little endian <small id="little-endian-width"></small></label>
-          <textarea id="little-endian-input" rows="1" data-autosize spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-          <button data-copy-field="little-endian-input" aria-label="Copy little endian hex">Copy</button>
+          <label for="size-input">Size <small>1 KB is 1024 bytes</small></label>
+          <textarea id="size-input" rows="1" data-autosize spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <button data-copy-reading="size" aria-label="Copy size in bytes">Copy</button>
+          <small class="row-note" id="size-note"></small>
         </div>
         <p class="hint" id="converter-message" role="status"></p>
         <div class="switches">
@@ -133,50 +144,42 @@
         </div>
       </section>
 
-      <section class="card narrow" id="meanings" style="--hue: 75">
+      <section class="card narrow" id="text-and-addresses" style="--hue: 75">
         <div class="toolbar">
           <h2>Text and addresses</h2>
         </div>
-        <div id="meaning-list">
-          <div class="meaning">
+        <div id="address-list">
+          <div class="address-row">
             <div>
               <label id="ascii-label">ASCII text</label>
               <span id="ascii-input" contenteditable="true" role="textbox" aria-labelledby="ascii-label" data-placeholder="Hello" spellcheck="false" autocapitalize="off" autocorrect="off"></span>
               <small id="ascii-note"></small>
             </div>
-            <button data-copy-meaning="ascii" aria-label="Copy ASCII">Copy</button>
+            <button data-copy-reading="ascii" aria-label="Copy ASCII">Copy</button>
           </div>
-          <div class="meaning">
+          <div class="address-row">
             <div>
               <label for="ipv4-input">IPv4</label>
               <input id="ipv4-input" placeholder="192.168.1.100" spellcheck="false" autocomplete="off">
               <small id="ipv4-note"></small>
             </div>
-            <button data-copy-meaning="ipv4" aria-label="Copy IPv4">Copy</button>
+            <button data-copy-reading="ipv4" aria-label="Copy IPv4">Copy</button>
           </div>
-          <div class="meaning">
+          <div class="address-row">
             <div>
               <label for="ipv6-input">IPv6</label>
               <textarea id="ipv6-input" rows="1" data-autosize placeholder="2001:db8::1" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
               <small id="ipv6-note"></small>
             </div>
-            <button data-copy-meaning="ipv6" aria-label="Copy IPv6">Copy</button>
+            <button data-copy-reading="ipv6" aria-label="Copy IPv6">Copy</button>
           </div>
-          <div class="meaning">
+          <div class="address-row">
             <div>
               <label for="mac-input">MAC address</label>
               <input id="mac-input" placeholder="00:1a:2b:3c:4d:5e" spellcheck="false" autocomplete="off" autocapitalize="off">
               <small id="mac-note"></small>
             </div>
-            <button data-copy-meaning="mac" aria-label="Copy MAC address">Copy</button>
-          </div>
-          <div class="meaning">
-            <div>
-              <label for="size-input">Size</label>
-              <input id="size-input" placeholder="4 KB" spellcheck="false" autocomplete="off" autocapitalize="off">
-              <small id="size-note"></small>
-            </div>
-            <button data-copy-meaning="size" aria-label="Copy size in bytes">Copy</button>
+            <button data-copy-reading="mac" aria-label="Copy MAC address">Copy</button>
           </div>
         </div>
       </section>

@@ -73,9 +73,16 @@ function removeTextColumn(line) {
 
 const OFFSET_COLUMN = /^([0-9a-f]{4,16})\s+(.*)$/i;
 
-// An offset with no colon, told apart by its length and the bytes after it.
-const BARE_OFFSET =
-  /^([0-9a-f]{6,8}\s+[0-9a-f]{2}([0-9a-f]{2})?|[0-9a-f]{4}(\s{2,}[0-9a-f]{2}|\s+[0-9a-f]{2}\s+[0-9a-f]{2}))(\s|$)/i;
+// An offset with no colon, told apart by its length and the bytes after it:
+// 6 to 8 digits and then one or two bytes, as in od and hexdump,
+// or 4 digits and then a wide gap or two bytes, as in xxd -c and tcpdump.
+const BARE_OFFSET = new RegExp(
+  '^(' +
+    '[0-9a-f]{6,8}\\s+[0-9a-f]{2}([0-9a-f]{2})?' +
+    '|[0-9a-f]{4}(\\s{2,}[0-9a-f]{2}|\\s+[0-9a-f]{2}\\s+[0-9a-f]{2})' +
+    ')(\\s|$)',
+  'i',
+);
 
 // "0010: 48 65", perhaps with a time or a name in front.
 const OFFSET_WITH_COLON =

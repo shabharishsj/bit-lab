@@ -1,5 +1,6 @@
 import './numbers.test.js';
 import './addresses.test.js';
+import './sizes.test.js';
 import './calculator.test.js';
 import './operations.test.js';
 import './hexdump.test.js';

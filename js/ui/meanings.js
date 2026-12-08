@@ -1,4 +1,4 @@
-// The number read as text or as an address. Typing in any of these sets the number.
+// The number read as text, as an address or as a size. Typing in any of these sets the number.
 
 import {
   formatAscii,
@@ -14,6 +14,7 @@ import {
 } from '../lib/addresses.js';
 import { isPrintable } from '../lib/bytes.js';
 import { maxValue, widthFor } from '../lib/numbers.js';
+import { formatBytes, formatNearbyUnits, formatSize, parseSize } from '../lib/sizes.js';
 import { onNumberChange, state, updateNumber } from '../state.js';
 import { makeAsciiInput } from './ascii-input.js';
 import { HINT, showMessage } from './converter.js';
@@ -59,6 +60,17 @@ const MEANINGS = {
     format: (value) => formatMac(value, formatByte),
     width: () => 64,
     help: 'Type six pairs, such as 00:1a:2b:3c:4d:5e',
+  },
+  size: {
+    bits: 128,
+    parse: parseSize,
+    format: formatSize,
+    // Exact bytes, so a copied size never loses anything to rounding.
+    copied: formatBytes,
+    width: (value) => widthFor(value, state.chosenWidth),
+    help: 'Type a size, such as 4 KB or 1.5 TB, in whole bytes',
+    note: (value) =>
+      `${formatBytes(value)}: ${formatNearbyUnits(value).join(', ')}. 1 KB is 1024 bytes.`,
   },
 };
 

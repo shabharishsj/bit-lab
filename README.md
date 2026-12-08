@@ -9,7 +9,7 @@ It runs entirely in the browser, with no framework, no build step and no server.
 ## What it does
 
 - **Convert** between hex, decimal, binary and little endian, signed or unsigned, up to 128 bits.
-- **Text and addresses** shows the same number as ASCII, IPv4, IPv6 and MAC, and works in both directions.
+- **Text and addresses** shows the same number as ASCII, IPv4, IPv6, MAC and a size from KB up to EB, and works in both directions.
 - **Bits** lets you click a bit to flip it, or drag across some to read them as a number.
 - **Calculate** takes expressions such as `(0x1234 >> 4) & 0xff`. It gives the exact answer, and warns you when unsigned C code would get a different one.
 - **Bit operations** does AND, OR, XOR, shifts, rotates and masks, and highlights the bits that changed.

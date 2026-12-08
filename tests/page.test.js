@@ -97,6 +97,21 @@ describe('Page', (test) => {
   );
 
   test(
+    'reads and shows sizes',
+    withPage(({ type, valueOf, textOf }) => {
+      type('size-input', '1.5 MB');
+      equal(valueOf('hex-input'), '0x180000');
+      equal(textOf('size-note'), '1,572,864 bytes: 1,536 KB, 1.5 MB, ≈0.001 GB. 1 KB is 1024 bytes.');
+
+      type('hex-input', '0x401');
+      equal(valueOf('size-input'), '≈1.001 KB');
+
+      type('size-input', '1.3 KB');
+      equal(textOf('size-note'), 'Type a size, such as 4 KB or 1.5 TB, in whole bytes');
+    }),
+  );
+
+  test(
     'says what is wrong, and clears the other fields',
     withPage(({ type, valueOf, textOf, find }) => {
       type('hex-input', 'xyz');

@@ -42,7 +42,7 @@ const SWAP_SIZES = [0, 16, 32];
 const BYTES_PER_ROW = 16;
 const MAX_SAVED_LENGTH = 500_000;
 
-const samples = { dump: '', plain: '48 65 6c 6c 6f 2c 20 77 6f 72 6c 64 21' };
+const samples = { auto: '', plain: '48 65 6c 6c 6f 2c 20 77 6f 72 6c 64 21' };
 
 let chosenWordSize = null; // null picks a size from how the dump is written
 let swapSize = 0;
@@ -172,6 +172,16 @@ function describeDump(dump, wordSize) {
       `Stopped early on ${listLines(partialLines)}, where something isn't whole hex bytes.`,
     );
   }
+  if (dump.offsetBase === 8) sentences.push('Its offsets count in octal. Here they are in hex.');
+  if (dump.offsetBase === 10) {
+    sentences.push('Its offsets count in decimal. Here they are in hex.');
+  }
+  if (dump.repeatedBytes) {
+    sentences.push(`Put back ${plural(dump.repeatedBytes, 'byte')} that * left out.`);
+  }
+  if (dump.wrongChecksums?.length) {
+    sentences.push(`The checksum is wrong on ${listLines(dump.wrongChecksums)}.`);
+  }
   if (paddedCount) {
     sentences.push(
       `Added a leading 0 to ${plural(paddedCount, 'value')} with an odd number of digits.`,
@@ -291,8 +301,7 @@ function setFormat(format) {
 
 export function pasteDump(text) {
   input().value = text;
-  const hasOffsets = /^.*[0-9a-f]:\s/im.test(text);
-  setFormat(hasOffsets ? 'dump' : state.dumpFormat);
+  setFormat('auto');
   byId('hex-dump').scrollIntoView();
   showToast('Pasted into Hex dump');
 }
@@ -325,7 +334,7 @@ function loadWord(button) {
 }
 
 export function setUpHexDump() {
-  samples.dump = input().defaultValue;
+  samples.auto = input().defaultValue;
   loadPanelState();
 
   markFormat = connectChoices('data-dump-format', setFormat);

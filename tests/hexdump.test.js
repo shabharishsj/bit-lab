@@ -7,6 +7,8 @@ import {
   parsePlainHex,
   swapGroups,
 } from '../js/lib/hexdump.js';
+import { DUMP_EXAMPLES } from './dump-examples.js';
+import { DUMP_LAYOUTS } from './dump-layouts.js';
 import { describe, equal, seededRandom } from './harness.js';
 
 const toHex = (bytes) => bytes.map(byteToHex).join('');
@@ -15,57 +17,76 @@ const toHex = (bytes) => bytes.map(byteToHex).join('');
 const summarize = ({ segments }) =>
   segments.map(({ offset, bytes }) => `${offset.toString(16)}:${toHex(bytes)}`);
 
-const HELLO = '48656c6c6f2c20776f726c6421000000'; // "Hello, world!" and three zeros
-
-const EXAMPLES = [
-  {
-    from: 'xxd',
-    text: '00000000: 4865 6c6c 6f2c 2077 6f72 6c64 2100 0000  Hello, world!...',
-    expected: [`0:${HELLO}`],
-  },
-  {
-    from: 'hexdump -C, with its closing offset',
-    text:
-      '00000010  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 21 00 00 00  |Hello, world!...|\n' +
-      '00000020',
-    expected: [`10:${HELLO}`],
-  },
-  {
-    from: 'tcpdump',
-    text: '\t0x0000:  4500 003c 1c46 4000 4006 b1e6 ac10 0a63  E..<.F@.@......c',
-    expected: ['0:4500003c1c4640004006b1e6ac100a63'],
-  },
-  {
-    from: 'gdb, with symbols',
-    text: '0x7ffe10 <buffer>:\t0x12345678\t0x00000001\n0x7ffe18 <buffer+8>:\t0x00000002',
-    expected: ['7ffe10:123456780000000100000002'],
-  },
-  {
-    from: 'pairs of address and value',
-    text: '0x1000 0x12\n0x1004 0x34',
-    expected: ['1000:0000001200000034'],
-  },
-  {
-    from: 'a log, with a time in front',
-    text: '[  12.5] 0010: 48 65 6c',
-    expected: ['10:48656c'],
-  },
-  {
-    from: 'plain values with no offsets',
-    text: '4865 6c6c\n6f21',
-    expected: ['0:48656c6c6f21'],
-  },
-  {
-    from: 'a dump with a gap in it',
-    text: '0000: 4142\n0100: 4344',
-    expected: ['0:4142', '100:4344'],
-  },
-];
-
 describe('Hex dumps', (test) => {
-  for (const { from, text, expected } of EXAMPLES) {
-    test(`reads ${from}`, () => equal(summarize(parseDump(text)), expected));
+  for (const { from, text, expected } of DUMP_EXAMPLES) {
+    test(`reads ${from}`, () => {
+      const dump = parseDump(text);
+      equal(summarize(dump), expected);
+      equal(dump.partialLines, []);
+      equal(dump.wrongChecksums, []);
+    });
   }
+
+  for (const [name, layout] of Object.entries(DUMP_LAYOUTS)) {
+    test(`reads random bytes laid out like ${name}`, () => {
+      const random = seededRandom(8);
+      const kinds = [
+        () => random(256),
+        () => 32 + random(95), // any text
+        () => '0123456789abcdef dead'.charCodeAt(random(21)), // text that looks like hex
+        () => [0, 0, 0, 255, 32, 45, 58, 124, 42, 62][random(10)], // what dumps are drawn with
+      ];
+      for (let i = 0; i < 300; i++) {
+        // From 17 bytes up, because the base of a lone short line's offset can't be known.
+        const bytes = Array.from({ length: 17 + random(60) }, kinds[random(4)]);
+        const start = layout.startsAtZero ? 0 : random(40) * 16;
+        const text = layout.write(bytes, start);
+
+        const offset = ((layout.base ?? 0) + start).toString(16);
+        const digits = (layout.startsWith ?? '') + toHex(bytes) + (layout.adds ?? '');
+        equal(summarize(parseDump(text)), [`${offset}:${digits}`], text);
+      }
+    });
+  }
+
+  test('says when offsets are not in hex', () => {
+    const rows = ['48 65 6c 6c 6f 2c 20 77 6f 72 6c 64 21 00 00 00', '61 64'];
+    const baseOf = (offsets) =>
+      parseDump(rows.map((row, i) => `${offsets[i]} ${row}`).join('\n')).offsetBase;
+    equal(baseOf(['0000000', '0000010']), 16);
+    equal(baseOf(['0000000', '0000016']), 10);
+    equal(baseOf(['0000000', '0000020']), 8);
+  });
+
+  test('leaves a long repeat as a gap, so what follows can be seen', () => {
+    const zeros = Array(8).fill('0000').join(' ');
+    const dump = parseDump(`00000000: ${zeros}\n*\n00100000: 656e 64`);
+    equal(summarize(dump), [`0:${'00'.repeat(16)}`, '100000:656e64']);
+    equal(dump.repeatedBytes, 0);
+  });
+
+  test('checks the checksums in firmware files', () => {
+    equal(parseDump(':0400000048656C6C77\n:0400040048656C6C00').wrongChecksums, [2]);
+    equal(parseDump('S10801106164646564F4\nS1080110616464656400').wrongChecksums, [2]);
+  });
+
+  test('finds nothing in ordinary writing', () => {
+    const lines = ['Hello there, how are you?', 'Error: size 1000 at line 12', 'a = b + c;'];
+    for (const text of lines) {
+      equal(summarize(parseDump(text)), [], text);
+    }
+  });
+
+  test('never fails on junk', () => {
+    const random = seededRandom(9);
+    const marks = [...':*\n \t|-`{}[],\'"<>+%│┊'];
+    const pieces = [...marks, '0x', '\\x', '  ', 'S1', 'db', '48', '0010', 'deadbeef', 'h', 'é', '9'];
+    for (let i = 0; i < 5000; i++) {
+      const text = Array.from({ length: random(40) }, () => pieces[random(pieces.length)]).join('');
+      const { segments, byteCount } = parseDump(text);
+      equal(segments.reduce((total, { bytes }) => total + bytes.length, 0), byteCount, text);
+    }
+  });
 
   test("doesn't take a text column for data", () => {
     // Here the text is made of hex digits itself.

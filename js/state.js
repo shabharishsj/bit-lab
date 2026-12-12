@@ -7,7 +7,7 @@ const MAX_RECENT = 12;
 const MAX_UNDO = 100;
 
 const THEMES = ['light', 'night', 'funky'];
-export const DUMP_FORMATS = ['dump', 'plain'];
+export const DUMP_FORMATS = ['auto', 'plain'];
 
 export const state = {
   value: 0x12345678n, // null when there's no number
@@ -17,7 +17,7 @@ export const state = {
   prefix: true,
   uppercase: false,
   theme: null, // null follows the device
-  dumpFormat: 'dump',
+  dumpFormat: 'auto',
   recent: [], // newest first, each { value, width, signed }
 };
 

@@ -1,115 +1,112 @@
-// Reads hex dumps from many tools (xxd, hexdump, od, gdb, tcpdump, mainframe
-// consoles and more) and turns them into bytes with their offsets.
+// Reads hex dumps from many tools (xxd, hexdump, od, gdb, tcpdump, PowerShell,
+// firmware files and more) and turns them into bytes with their offsets.
+//
+// parseDump works in steps, each with its own file where it's more than a few lines:
+//   1. dump-formats.js reads formats that aren't "offset, then values" line by line.
+//   2. dump-lines.js tidies each line of the rest into that form.
+//   3. Here, each line is split into its offset and values, the offsets' base is
+//      worked out, and text that was taken for values is removed.
+//   4. The rows are joined into runs of bytes.
+//
+// Every format it knows has an example in tests/dump-examples.js.
 
 import { byteToHex } from './bytes.js';
+import { readSpecialFormat } from './dump-formats.js';
+import { numbersColumns, tidyLine } from './dump-lines.js';
+import {
+  hexToBytes,
+  isHexBytes,
+  isTextOf,
+  removeTextColumn,
+  splitValues,
+  withoutPrefix,
+} from './dump-text-column.js';
 
 export const MAX_BYTES = 8192;
 
-const isHexBytes = (text) => /^(0x)?([0-9a-f]{2})+$/i.test(text);
-const withoutPrefix = (text) => text.replace(/^0x/i, '');
-const hexToBytes = (digits) => digits.match(/../g).map((pair) => parseInt(pair, 16));
-const splitValues = (text) => text.split(/[\s,]+/).filter(Boolean);
+// ---------- Values ----------
 
-// ---------- Text columns ----------
-//
-// Most dumps repeat their bytes as text on the right. That text has to go, but
-// it can look like hex itself ("added" or "face"), so it's only removed when it
-// matches the bytes before it.
+const VALUE_SIZES = [2, 4, 8, 16]; // in digits
+const valueDigits = (digits) => VALUE_SIZES.find((size) => size >= digits.length) ?? 8;
 
-// Letters and digits in EBCDIC, the encoding in mainframe dumps. It's only used
-// to spot their text column.
-const EBCDIC = new Map();
-for (const [start, characters] of [
-  [0x81, 'abcdefghi'],
-  [0x91, 'jklmnopqr'],
-  [0xa2, 'stuvwxyz'],
-  [0xc1, 'ABCDEFGHI'],
-  [0xd1, 'JKLMNOPQR'],
-  [0xe2, 'STUVWXYZ'],
-  [0xf0, '0123456789'],
-]) {
-  [...characters].forEach((character, i) => EBCDIC.set(start + i, character));
-}
-
-const isLetterOrDigit = (character = '') => /[0-9a-z]/i.test(character);
-
-/** Is `text` how these values look as characters? Their bytes may be in either order. */
-function isTextOf(text, values) {
-  const groups = values.map((value) => hexToBytes(withoutPrefix(value)));
-  const inOrder = groups.flat();
-  const reversed = groups.flatMap((group) => group.slice().reverse());
-
-  // Bytes that can't be shown may be any filler, but never a letter or digit.
-  const matchesAscii = (byte, i) =>
-    byte > 32 && byte < 127
-      ? text[i] === String.fromCharCode(byte)
-      : !isLetterOrDigit(text[i]);
-  const matchesEbcdic = (byte, i) =>
-    EBCDIC.has(byte) ? text[i] === EBCDIC.get(byte) : !isLetterOrDigit(text[i]);
-
-  return [inOrder, reversed].some(
-    (bytes) =>
-      text.length <= bytes.length &&
-      (bytes.every(matchesAscii) || bytes.every(matchesEbcdic)),
+/** "77-6f" or "77:6f" inside a row of bytes becomes "77 6f". Text after the row is left alone. */
+const separatePairs = (text) =>
+  text.replace(/^(?:[0-9a-f]{2}[ :-]{1,2}){1,15}[0-9a-f]{2}(?![0-9a-f])/i, (row) =>
+    row.replace(/[:-]/g, ' '),
   );
-}
 
-function removeTextColumn(line) {
-  for (const gap of line.matchAll(/\s{2,}/g)) {
-    const values = splitValues(line.slice(0, gap.index));
-    if (!values.every(isHexBytes)) break;
-    if (!values.length) continue;
-
-    // The text can begin with spaces of its own, so try every start in the gap.
-    const gapEnd = gap.index + gap[0].length;
-    for (let start = gap.index + 1; start <= gapEnd; start++) {
-      if (isTextOf(line.slice(start), values)) return line.slice(0, gap.index);
-    }
+/** Read values up to the first thing that isn't whole hex bytes. */
+function readValues(text) {
+  const values = [];
+  for (const item of splitValues(removeTextColumn(separatePairs(text)))) {
+    const match = item.match(/^(0x)?([0-9a-f]+)$/i);
+    const isEven = match?.[2].length % 2 === 0;
+    // A 0x value may have lost its leading zeros. A very long one is just a string of bytes.
+    const hasPrefix = Boolean(match?.[1]) && match[2].length <= 16;
+    if (!match || (!hasPrefix && !isEven)) return { values, stoppedEarly: true };
+    values.push({ digits: match[2], hasPrefix });
   }
-  return line.replace(/\s+(\|.{0,40}\||>.{0,40}<|\*.{0,40}\*)$/, '');
+  return { values, stoppedEarly: false };
 }
 
-// ---------- Offsets ----------
+/** The most digits in any value. A loop, because a long dump has too many for Math.max(...). */
+const widestValue = (values) =>
+  values.reduce((widest, { digits }) => Math.max(widest, valueDigits(digits)), 0);
+
+const countBytes = (values) =>
+  values.reduce((total, { digits }) => total + Math.ceil(digits.length / 2), 0);
+
+// ---------- Finding the offset on a line ----------
 
 const OFFSET_COLUMN = /^([0-9a-f]{4,16})\s+(.*)$/i;
 
-// An offset with no colon, told apart by its length and the bytes after it:
-// 6 to 8 digits and then one or two bytes, as in od and hexdump,
-// or 4 digits and then a wide gap or two bytes, as in xxd -c and tcpdump.
-const BARE_OFFSET = new RegExp(
-  '^(' +
-    '[0-9a-f]{6,8}\\s+[0-9a-f]{2}([0-9a-f]{2})?' +
-    '|[0-9a-f]{4}(\\s{2,}[0-9a-f]{2}|\\s+[0-9a-f]{2}\\s+[0-9a-f]{2})' +
-    ')(\\s|$)',
-  'i',
-);
+// An offset with no colon, told apart by its length and the bytes after it.
+const BARE_OFFSETS = [
+  /^[0-9a-f]{6,8}\s+[0-9a-f]{2}([0-9a-f]{2})?(\s|$)/i, // od, hexdump: 0000010 48 65
+  /^[0-9a-f]{4}(\s{2,}[0-9a-f]{2}|\s+[0-9a-f]{2}\s+[0-9a-f]{2})(\s|$)/i, // Wireshark: 0010  48 65
+  /^[0-9a-f]{9,16}(\s+[0-9a-f]{2}){4}(\s|$)/i, // PowerShell 7: 0000000000000010 48 65 6c 6c
+  /^([0-9a-f]{2}){2,7}[0-9a-f]\s+[0-9a-f]{4}/i, // an odd number of digits can't be bytes
+];
 
 // "0010: 48 65", perhaps with a time or a name in front.
 const OFFSET_WITH_COLON =
-  /^(?:.*?[\s:])??((?:0x)?[0-9a-f]+):\s+(?=(?:0x)?[0-9a-f]+(?:[\s,]|$))(.*)$/i;
+  /^(?:.*?[\s:])??((?:0x)?[0-9a-f]+):\s+(?=(?:0x)?[0-9a-f]+(?:[\s,]|[:-][0-9a-f]|$))(.*)$/i;
 const OFFSET_THEN_ANYTHING = /^((?:0x)?[0-9a-f]+):(.*)$/i;
 
-/** Rewrite less common ways to write an offset as "offset: ". */
-const normalizeOffset = (line) =>
-  line
-    .replace(/^(0x[0-9a-f]+)\s*<[^>]*>:/i, '$1:') // gdb: 0x7ffe <buffer+16>:
-    .replace(/^\+([0-9a-f]{1,16})\s+/i, '$1: ') // +0010
-    .replace(/^([0-9a-f]{1,8})_([0-9a-f]{8})\.?\s+/i, '$1$2: ') // 00000001_0000a000
-    .replace(/^([0-9a-f]{4,16})\.\s+/i, '$1: '); // 0000a000.
+const SPACES = [0x20, 0x40]; // in ASCII and EBCDIC
+const areSpaces = (bytes) => bytes.every((byte) => SPACES.includes(byte));
+
+/**
+ * Is `text` exactly these values as characters, one for every byte? Spaces at
+ * either end may be missing, since they look the same as the gap around it.
+ */
+function isWholeTextOf(text, values) {
+  const bytes = values.flatMap((value) => hexToBytes(withoutPrefix(value)));
+  const missing = bytes.length - text.length;
+  if (missing < 0) return false;
+  for (let before = 0; before <= missing; before++) {
+    const shown = ' '.repeat(before) + text;
+    const couldBeSpaces = areSpaces(bytes.slice(0, before)) && areSpaces(bytes.slice(shown.length));
+    if (couldBeSpaces && isTextOf(shown, values)) return true;
+  }
+  return false;
+}
 
 /** When the text column matches every value but the first, the first is an offset. */
 function startsWithOffset(line) {
-  const match = line.match(/^([0-9a-f]{4,16}\s.*?)\s+[|*>](.{1,40})[|*<]$/i);
-  if (!match) return false;
+  if (!/^[0-9a-f]{4,16}\s/i.test(line)) return false;
 
-  const values = match[1].split(/\s+/);
-  if (values.length < 2 || !values.every(isHexBytes)) return false;
+  // There can be wide gaps between the values too, so try each one.
+  for (const gap of line.matchAll(/\s{2,}|\s(?=[|*>])/g)) {
+    const values = splitValues(line.slice(0, gap.index));
+    if (!values.every(isHexBytes)) return false;
 
-  const data = values.slice(1);
-  const byteCount = data.join('').length / 2;
-  return [match[2], match[2].slice(1, -1)].some(
-    (text) => text.length === byteCount && isTextOf(text, data),
-  );
+    const text = line.slice(gap.index + gap[0].length);
+    const withoutFrame = text.replace(/^([|*>])(.*)[|*<]$/, '$2');
+    const matches = (some) => isWholeTextOf(text, some) || isWholeTextOf(withoutFrame, some);
+    if (values.length > 1 && matches(values.slice(1)) && !matches(values)) return true;
+  }
+  return false;
 }
 
 /** Lines of "0x1000 0x12345678", where the address goes up by 4 each time. */
@@ -123,39 +120,216 @@ function readAddressPairs(lines) {
   return lines.length > 1 && countsUp ? pairs : null;
 }
 
-/** Each line as "offset, then bytes", or null where a line doesn't fit that. */
-function readOffsetColumn(lines) {
-  return lines.map(({ text }) => {
-    const match = text.match(OFFSET_COLUMN);
-    if (!match) return null;
-    const values = removeTextColumn(match[2]).split(/\s+/);
-    if (!values.every(isHexBytes)) return null;
-    const digits = values.join('').replace(/0x/gi, '');
-    return { offset: BigInt(`0x${match[1]}`), byteCount: BigInt(digits.length / 2) };
+/**
+ * Values after a log's prefix, as in "[ 12.5] rx: 48 65". It takes at least two,
+ * so that a line such as "size: 1000" isn't read as data.
+ */
+function skipLogPrefix(text) {
+  for (const { index, 0: mark } of text.matchAll(/[\]:=>)]\s+/g)) {
+    const rest = text.slice(index + mark.length);
+    const { values, stoppedEarly } = readValues(rest);
+    if (values.length >= 2 && !stoppedEarly) return rest;
+  }
+  return text;
+}
+
+// ---------- Offsets in other bases ----------
+
+const BASES = [
+  { base: 16, digits: /^[0-9a-f]+$/i, prefix: '0x' },
+  { base: 10, digits: /^[0-9]+$/, prefix: '' },
+  { base: 8, digits: /^[0-7]+$/, prefix: '0o' },
+];
+
+const toOffset = (digits, { prefix }) => BigInt(prefix + digits);
+
+/**
+ * Do the offsets go up by the number of bytes on each line? A line can seem to
+ * hold more than that if its text looks like hex, and after a "*" any number of
+ * whole lines may be missing.
+ */
+function countsBytes(rows, base) {
+  return rows.every((row, i) => {
+    if (!base.digits.test(row.offset)) return false;
+    if (i === 0) return true;
+    const previous = rows[i - 1];
+    const step = toOffset(row.offset, base) - toOffset(previous.offset, base);
+    const byteCount = BigInt(countBytes(previous.values));
+    if (row.followsRepeat) return step > 0n && byteCount > 0n && step % byteCount === 0n;
+    return step > 0n && step <= byteCount && holdsWholeValues(previous.values, step);
   });
 }
 
-// ---------- Dumps ----------
-
-const valueDigits = (digits) => [2, 4, 8, 16].find((size) => size >= digits.length) ?? 8;
-
-/** Read values up to the first thing that isn't whole hex bytes. */
-function readValues(text) {
-  const values = [];
-  for (const item of splitValues(removeTextColumn(text))) {
-    const match = item.match(/^(0x)?([0-9a-f]+)$/i);
-    const hasPrefix = Boolean(match?.[1]);
-    const isWhole = match && (hasPrefix ? match[2].length <= 16 : match[2].length % 2 === 0);
-    if (!isWhole) return { values, stoppedEarly: true };
-    values.push({ digits: match[2], hasPrefix });
-  }
-  return { values, stoppedEarly: false };
+/** Whether some of the values, from the first, add up to exactly `byteCount` bytes. */
+function holdsWholeValues(values, byteCount) {
+  return valuesWithin(values, byteCount) !== null;
 }
+
+function valuesWithin(values, byteCount) {
+  let count = 0n;
+  for (const [i, { digits }] of values.entries()) {
+    count += BigInt(Math.ceil(digits.length / 2));
+    if (count === byteCount) return values.slice(0, i + 1);
+  }
+  return null;
+}
+
+/** Offsets are nearly always hex, but od counts in octal, or in decimal if asked. */
+function findBase(rows) {
+  const withOffsets = rows.filter((row) => row.offset !== null);
+  if (withOffsets.length < 2) return BASES[0];
+  return BASES.find((base) => countsBytes(withOffsets, base)) ?? BASES[0];
+}
+
+// ---------- Reading the lines ----------
+
+/** The lines worth reading, each { text, number, followsRepeat }. */
+function readLines(text) {
+  const lines = [];
+  let followsRepeat = false;
+  for (const [i, line] of text.split(/\r?\n/).entries()) {
+    const tidied = tidyLine(line);
+    if (tidied === '*') followsRepeat = true; // lines the same as the last one were left out
+    else if (tidied) {
+      lines.push({ text: tidied, number: i + 1, followsRepeat });
+      followsRepeat = false;
+    }
+  }
+  return lines;
+}
+
+/** Lines whose first column counts up by the bytes after it, so it must be an offset. */
+function findCountingColumn(lines) {
+  const rows = lines
+    .map((line) => {
+      const match = line.text.match(OFFSET_COLUMN);
+      const values = match ? readValues(match[2]).values : [];
+      return values.length ? { ...line, offset: match[1], values } : null;
+    })
+    .filter(Boolean);
+  const isCounting = rows.length > 1 && BASES.some((base) => countsBytes(rows, base));
+  return new Set(isCounting ? rows.map((row) => row.number) : []);
+}
+
+/** Split a line into { offset, body }, where `offset` is null if it has none. */
+function splitOffset(text, isInCountingColumn) {
+  const isOffsetColumn =
+    isInCountingColumn ||
+    startsWithOffset(text) ||
+    BARE_OFFSETS.some((pattern) => pattern.test(text));
+  if (isOffsetColumn) {
+    const match = text.match(OFFSET_COLUMN);
+    return { offset: match[1], body: match[2] };
+  }
+  const match = text.match(OFFSET_WITH_COLON) ?? text.match(OFFSET_THEN_ANYTHING);
+  if (match) return { offset: withoutPrefix(match[1]), body: match[2] };
+  return { offset: null, body: text };
+}
+
+/** hexdump and od end with a line that holds only the offset after the last byte. */
+function isClosingOffset(text, rows) {
+  if (!/^[0-9a-f]{6,16}$/i.test(text) || !rows.length || rows[0].offset === null) return false;
+  if (text.length % 2 === 1) return true;
+  if (widestValue(rows.flatMap((row) => row.values)) < 8 && text.length <= 8) return true;
+
+  const last = rows.at(-1);
+  return BASES.some(
+    (base) =>
+      base.digits.test(text) &&
+      base.digits.test(last.offset) &&
+      toOffset(text, base) === toOffset(last.offset, base) + BigInt(countBytes(last.values)),
+  );
+}
+
+/**
+ * Text on the right is usually removed by comparing it with the bytes. When it
+ * can't be told apart that way, the offsets say how many bytes a line really has.
+ */
+function trimToOffsets(rows, closing, base) {
+  const steps = rows.map((row, i) => {
+    const next = rows[i + 1] ?? closing;
+    if (!next || next.followsRepeat || row.offset === null || next.offset === null) return null;
+    return toOffset(next.offset, base) - toOffset(row.offset, base);
+  });
+  const fullLine = steps.find((step) => step !== null && step > 0n) ?? null;
+
+  return rows.map((row, i) => {
+    const isLast = i === rows.length - 1;
+    const byteCount = steps[i] ?? (isLast ? fullLine : null);
+    if (byteCount === null || byteCount <= 0n) return row;
+
+    const values = valuesWithin(row.values, byteCount);
+    if (!values) return row;
+    const extra = row.values.slice(values.length).map(({ digits }) => digits);
+    const isText =
+      row.stoppedEarly ||
+      isTextOf(
+        extra.join(' '),
+        values.map(({ digits }) => digits),
+      );
+    if (extra.length && !isText) return row;
+    return { ...row, values, stoppedEarly: false };
+  });
+}
+
+/** Every row of an ordinary dump, with what couldn't be read. */
+function readRows(text) {
+  const lines = readLines(text);
+  const pairs = readAddressPairs(lines);
+  const counting = findCountingColumn(lines);
+
+  let rows = [];
+  let closing = null;
+  const headings = [];
+  const skippedLines = [];
+
+  for (const [i, line] of lines.entries()) {
+    if (isClosingOffset(line.text, rows)) {
+      closing = { offset: line.text, values: [], followsRepeat: line.followsRepeat };
+      continue;
+    }
+    const split = pairs
+      ? { offset: withoutPrefix(pairs[i][1]), body: pairs[i][2] }
+      : splitOffset(line.text, counting.has(line.number));
+
+    let result = readValues(split.body);
+    if (!result.values.length && split.offset === null) {
+      result = readValues(skipLogPrefix(split.body));
+    }
+    if (split.offset === null && numbersColumns(line.text)) {
+      headings.push(line.number);
+    }
+    if (result.values.length) rows.push({ ...line, offset: split.offset, ...result });
+    else skippedLines.push(line.number);
+  }
+
+  // A line that numbers the columns is only a heading if the others have offsets.
+  const hasOffsets = rows.some((row) => row.offset !== null);
+  if (hasOffsets) rows = rows.filter((row) => !headings.includes(row.number));
+
+  const base = findBase(closing ? [...rows, closing] : rows);
+  rows = trimToOffsets(rows, closing, base);
+
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      offset: row.offset === null ? null : toOffset(row.offset, base),
+    })),
+    offsetBase: base.base,
+    smallestValue: pairs ? 8 : 0,
+    skippedLines: skippedLines.filter((number) => !headings.includes(number)),
+    partialLines: rows.filter((row) => row.stoppedEarly).map((row) => row.number),
+  };
+}
+
+// ---------- Joining the rows ----------
 
 /** Join rows that follow on from each other, and stop after MAX_BYTES. */
 function joinRows(rows, prefixedDigits) {
   const segments = [];
   let byteCount = 0;
+  let repeatedBytes = 0;
+  let previousRow = [];
 
   for (const [i, row] of rows.entries()) {
     // 0x values may have lost leading zeros. Plain digits are exactly the bytes shown.
@@ -163,109 +337,66 @@ function joinRows(rows, prefixedDigits) {
       hexToBytes(hasPrefix ? digits.padStart(prefixedDigits, '0') : digits),
     );
     const previous = segments.at(-1);
+    const endOfPrevious = previous && previous.offset + BigInt(previous.bytes.length);
+
+    // Put back the lines a "*" stands for. A very long run stays a gap, so that
+    // what comes after it can still be seen.
+    if (row.followsRepeat && previous && row.offset !== null) {
+      const missing = Number(row.offset - endOfPrevious);
+      const isWhole = missing > 0 && missing % previousRow.length === 0;
+      if (isWhole && byteCount + missing + bytes.length <= MAX_BYTES) {
+        for (let added = 0; added < missing; added += previousRow.length) {
+          previous.bytes.push(...previousRow);
+        }
+        byteCount += missing;
+        repeatedBytes += missing;
+      }
+    }
+
     const followsOn =
       previous &&
-      (row.offset === null ||
-        row.offset === previous.offset + BigInt(previous.bytes.length));
-
-    if (followsOn) previous.bytes.push(...bytes);
+      (row.offset === null || row.offset === previous.offset + BigInt(previous.bytes.length));
+    if (followsOn) for (const byte of bytes) previous.bytes.push(byte);
     else segments.push({ offset: row.offset ?? 0n, bytes });
+    previousRow = bytes;
 
     byteCount += bytes.length;
     if (byteCount >= MAX_BYTES) {
-      return { segments, byteCount, truncated: i < rows.length - 1 };
+      return { segments, byteCount, repeatedBytes, truncated: i < rows.length - 1 };
     }
   }
-  return { segments, byteCount, truncated: false };
+  return { segments, byteCount, repeatedBytes, truncated: false };
 }
 
 /**
  * Read a dump. The result has:
- *   segments      runs of bytes, each { offset, bytes }
- *   byteCount     how many bytes were read
- *   valueBits     the width of the values as they were written
- *   hasOffsets    whether any line had an offset
- *   truncated     whether the dump was longer than MAX_BYTES
- *   skippedLines  numbers of the lines with nothing to read
- *   partialLines  numbers of the lines that were only read in part
+ *   segments        runs of bytes, each { offset, bytes }
+ *   byteCount       how many bytes were read
+ *   valueBits       the width of the values as they were written
+ *   hasOffsets      whether any line had an offset
+ *   offsetBase      16, or 10 or 8 if the offsets count in decimal or octal
+ *   repeatedBytes   how many bytes a "*" in the dump stood for
+ *   truncated       whether the dump was longer than MAX_BYTES
+ *   skippedLines    numbers of the lines with nothing to read
+ *   partialLines    numbers of the lines that were only read in part
+ *   wrongChecksums  numbers of the lines in a firmware file with a wrong checksum
  */
 export function parseDump(text) {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line, i) => ({ text: normalizeOffset(line.trim()), number: i + 1 }))
-    .filter((line) => line.text && line.text !== '*');
+  const { rows, smallestValue = 0, ...details } = readSpecialFormat(text) ?? readRows(text);
 
-  const pairs = readAddressPairs(lines);
-
-  // A first column that goes up by the bytes on each line is an offset, however long it is.
-  const column = readOffsetColumn(lines);
-  const columnRows = column.filter(Boolean);
-  const lastRow = columnRows.at(-1);
-  const endOffset = lastRow ? lastRow.offset + lastRow.byteCount : null;
-  const columnCountsUp =
-    columnRows.length > 1 &&
-    columnRows.every((row, i) => {
-      const previous = columnRows[i - 1];
-      return !previous || row.offset === previous.offset + previous.byteCount;
-    });
-
-  const rows = [];
-  const skippedLines = [];
-  const partialLines = [];
-  let valueBits = 0;
-  let prefixedDigits = pairs ? 8 : 0;
-
-  for (const [i, line] of lines.entries()) {
-    let offset = null;
-    let body = line.text;
-
-    const isOffsetColumn =
-      (columnCountsUp && column[i]) || startsWithOffset(body) || BARE_OFFSET.test(body);
-    // hexdump and od end with a line that holds only the final offset.
-    const isClosingOffset =
-      /^[0-9a-f]{6,8}$/i.test(body) &&
-      rows.length > 0 &&
-      rows[0].offset !== null &&
-      (valueBits < 32 || BigInt(`0x${body}`) === endOffset);
-
-    if (pairs) {
-      offset = BigInt(pairs[i][1]);
-      body = pairs[i][2];
-    } else if (isOffsetColumn) {
-      const match = body.match(OFFSET_COLUMN);
-      offset = BigInt(`0x${match[1]}`);
-      body = match[2];
-    } else if (isClosingOffset) {
-      continue;
-    } else {
-      const match = body.match(OFFSET_WITH_COLON) ?? body.match(OFFSET_THEN_ANYTHING);
-      if (match) {
-        offset = BigInt(`0x${withoutPrefix(match[1])}`);
-        body = match[2];
-      }
-    }
-
-    const { values, stoppedEarly } = readValues(body);
-    for (const { digits, hasPrefix } of values) {
-      const size = valueDigits(digits);
-      valueBits = Math.max(valueBits, size * 4);
-      if (hasPrefix) prefixedDigits = Math.max(prefixedDigits, size);
-    }
-
-    if (!values.length) {
-      skippedLines.push(line.number);
-      continue;
-    }
-    rows.push({ offset, values });
-    if (stoppedEarly) partialLines.push(line.number);
-  }
+  const values = rows.flatMap((row) => row.values);
+  const prefixed = values.filter(({ hasPrefix }) => hasPrefix);
+  const prefixedDigits = Math.max(smallestValue, widestValue(prefixed));
 
   return {
     ...joinRows(rows, prefixedDigits),
-    valueBits: Math.max(valueBits, prefixedDigits * 4),
+    valueBits: Math.max(prefixedDigits, widestValue(values)) * 4,
     hasOffsets: rows.some((row) => row.offset !== null),
-    skippedLines,
-    partialLines,
+    offsetBase: 16,
+    skippedLines: [],
+    partialLines: [],
+    wrongChecksums: [],
+    ...details,
   };
 }
 

@@ -26,6 +26,7 @@ const FIELD = 'input:not([type=checkbox]), textarea, [contenteditable]';
 
 const looksLikeDump = (text) =>
   text.includes('\n') ||
+  /\\x[0-9a-f]{2}|0x[0-9a-f]+\s*,\s*0x|<Buffer |^:[0-9a-f]{10,}$/i.test(text) ||
   /^[0-9a-f]+:\s/i.test(text) ||
   /^(0x)?[0-9a-f]{4,}(\s+(0x)?[0-9a-f]{4,})+$/i.test(text);
 

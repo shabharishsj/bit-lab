@@ -33,7 +33,7 @@ Some common changes have a shortcut:
 
 - **Another way to read the number** (like Size or IPv4): add an entry to `READINGS` in `js/ui/readings.js`, plus its field, note and Copy button in `index.html`. The comment at the top of that file explains the fields.
 - **Another bit operation:** add an entry to `OPERATIONS` in `js/lib/operations.js` and a button with `data-operation`. Add its slow version to `tests/operations.test.js`, which checks that every operation has one.
-- **Another hex dump format:** add an example to `EXAMPLES` in `tests/hexdump.test.js` first, then change `parseDump` until it passes, and check that the other examples still do.
+- **Another hex dump format:** add an example to `tests/dump-examples.js` first and watch it fail. Most formats then need one line in `REWRITES` in `js/lib/dump-lines.js`, which turns each line into "offset: values". A format that doesn't work line by line, such as a firmware file, gets a reader in `js/lib/dump-formats.js`. Run all the tests afterwards: formats look alike, and a rule for one can easily break another.
 
 ## Rules that keep things working
 

@@ -13,7 +13,7 @@ It runs entirely in the browser, with no framework, no build step and no server.
 - **Bits** lets you click a bit to flip it, or drag across some to read them as a number.
 - **Calculate** takes expressions such as `(0x1234 >> 4) & 0xff`. It gives the exact answer, and warns you when unsigned C code would get a different one.
 - **Bit operations** does AND, OR, XOR, shifts, rotates and masks, and highlights the bits that changed.
-- **Hex dump** reads output from xxd, hexdump, tcpdump, gdb and others. You can edit the text of a dump and the hex changes with it.
+- **Hex dump** works out the format by itself: xxd, hexdump, od, PowerShell, tcpdump, Wireshark, gdb, WinDbg, objdump, kernel logs, mainframe dumps, C arrays, escaped strings, Intel HEX, S-records and plain hex, with or without offsets. You can edit the text of a dump and the hex changes with it.
 
 You can paste a number, an address or a whole dump anywhere on the page, and it opens in the right place.
 
@@ -41,7 +41,7 @@ The fonts, Geist and Geist Mono, come from Google Fonts. Without a connection, t
 
 With the server running, open <http://localhost:8000/tests/>. There's nothing to install.
 
-Where I could, I tested against something independent. Random expressions are compared with JavaScript's own BigInt maths, every bit operation is compared with a slow version that works on one bit at a time, and dumps are written out and read back in. Other tests use the whole page the way a person would.
+Where I could, I tested against something independent. Random expressions are compared with JavaScript's own BigInt maths, every bit operation is compared with a slow version that works on one bit at a time, and random bytes are written out the way 20 different tools would and read back in. Other tests use the whole page the way a person would.
 
 ## How it's organised
 

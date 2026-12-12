@@ -37,7 +37,12 @@
 
         <!-- One picture per theme. js/ui/header-art.js adds the parts that show bits. -->
         <div class="header-art">
-          <div id="characters" role="group" aria-label="Last 8 bits, click to flip"></div>
+          <div id="funky-cats" role="group" aria-label="Last 8 bits, click to flip">
+            <svg class="cat-sun" viewBox="0 0 260 138" aria-hidden="true">
+              <path fill="#ffd02e" d="M18 138A112 112 0 0 1 48 62L50 4l46 27a112 112 0 0 1 68 0l46-27 2 58a112 112 0 0 1 30 76z"/>
+              <path d="M80 58q12 12 24 0M156 58q12 12 24 0M118 70q6 6 12 0 6 6 12 0" fill="none" stroke="#b8560f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
 
           <svg id="city" viewBox="0 0 450 126" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A city at night. Each window is one of the last 32 bits, and lit means 1.">
             <title>Each window is one of the last 32 bits. Lit means 1.</title>
@@ -120,7 +125,7 @@
         <div class="number-row">
           <div class="row-label">
             <label for="little-endian-input">Little endian</label>
-            <button class="width-switch" id="little-endian-width" title="Change the size"></button>
+            <button class="text-button" id="little-endian-width" title="Change the size"></button>
           </div>
           <textarea id="little-endian-input" rows="1" data-autosize spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
           <button data-copy-field="little-endian-input" aria-label="Copy little endian hex">Copy</button>
@@ -136,7 +141,10 @@
           <button data-copy-reading="size" aria-label="Copy size in bytes">Copy</button>
           <small class="row-note" id="size-note"></small>
         </div>
-        <p class="hint" id="converter-message" role="status"></p>
+        <div class="message-line">
+          <p class="hint" id="converter-message" role="status"></p>
+          <button class="text-button" id="copy-link">Copy link</button>
+        </div>
         <div class="switches">
           <label><input type="checkbox" id="signed-option">Signed decimal</label>
           <label><input type="checkbox" id="prefix-option">Copy with 0x, 0b</label>
@@ -349,7 +357,7 @@
       <section class="card" id="hex-dump" style="--hue: 250">
         <div class="toolbar">
           <h2>Hex dump</h2>
-          <div class="choices" role="group" aria-label="Input format">
+          <div class="choices" id="dump-format-choices" role="group" aria-label="Input format">
             <span>Input</span>
             <button data-dump-format="auto">Auto</button>
             <button data-dump-format="plain">Plain hex</button>
@@ -369,9 +377,17 @@
         </div>
         <textarea id="dump-input" rows="4" spellcheck="false" aria-label="Hex input">0000: 4865 6c6c 6f2c 2077 6f72 6c64 2100 0000
 0010: c0a8 0164 3fc0 0000 dead beef 1234 5678</textarea>
+        <div id="open-file" hidden>
+          <b id="open-file-name"></b>
+          <span id="open-file-size"></span>
+          <button id="close-file">Close file</button>
+        </div>
         <div class="controls">
           <button id="clear-dump">Clear</button>
           <button id="copy-dump-hex">Copy hex</button>
+          <button id="choose-file">Open a file</button>
+          <input type="file" id="file-input" hidden>
+          <span class="hint"><span class="drop-hint">or drop one on the page.</span> Files stay on your device.</span>
         </div>
         <p class="hint" id="dump-message" role="status"></p>
         <div id="word-table"></div>

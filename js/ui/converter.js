@@ -1,5 +1,6 @@
 // The four number fields, their options, undo, and the width buttons.
 
+import { writeLinkHash } from '../lib/links.js';
 import {
   BASE_NAMES,
   WIDTHS,
@@ -220,6 +221,15 @@ async function copyField(id, button) {
   if (await copyText((state.prefix ? prefix : '') + format(), button)) rememberNumber();
 }
 
+function copyLink(button) {
+  if (state.value === null) {
+    showToast('Enter a number first.');
+    return;
+  }
+  const page = location.href.replace(/#.*$/, '');
+  copyText(page + writeLinkHash(state), button);
+}
+
 // ---------- Setting up ----------
 
 export function setUpConverter() {
@@ -256,6 +266,7 @@ export function setUpConverter() {
 
   const markWidth = connectChoices('data-width', (width) => setWidth(Number(width)));
   on('little-endian-width', 'click', cycleWidth);
+  on('copy-link', 'click', (event) => copyLink(event.currentTarget));
 
   onNumberChange((source) => {
     for (const id of Object.keys(FIELDS)) {

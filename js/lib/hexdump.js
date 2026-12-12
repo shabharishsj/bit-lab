@@ -22,7 +22,11 @@ import {
   withoutPrefix,
 } from './dump-text-column.js';
 
-export const MAX_BYTES = 8192;
+export const MAX_BYTES = 1024 * 1024;
+
+// A "*" can stand for any number of lines. More than this stays a gap, so that what
+// comes after it can be found.
+const MAX_REPEATED_BYTES = 8192;
 
 // ---------- Values ----------
 
@@ -339,12 +343,11 @@ function joinRows(rows, prefixedDigits) {
     const previous = segments.at(-1);
     const endOfPrevious = previous && previous.offset + BigInt(previous.bytes.length);
 
-    // Put back the lines a "*" stands for. A very long run stays a gap, so that
-    // what comes after it can still be seen.
+    // Put back the lines a "*" stands for.
     if (row.followsRepeat && previous && row.offset !== null) {
       const missing = Number(row.offset - endOfPrevious);
       const isWhole = missing > 0 && missing % previousRow.length === 0;
-      if (isWhole && byteCount + missing + bytes.length <= MAX_BYTES) {
+      if (isWhole && missing <= MAX_REPEATED_BYTES) {
         for (let added = 0; added < missing; added += previousRow.length) {
           previous.bytes.push(...previousRow);
         }
@@ -451,11 +454,10 @@ export function parsePlainHex(text) {
 
 /** Reverse the bytes in every whole group of `groupSize`. A shorter last group stays as it is. */
 export function swapGroups(bytes, groupSize) {
-  if (!groupSize) return bytes.slice();
-  const swapped = [];
-  for (let i = 0; i < bytes.length; i += groupSize) {
-    const group = bytes.slice(i, i + groupSize);
-    swapped.push(...(group.length === groupSize ? group.reverse() : group));
+  const swapped = bytes.slice();
+  if (!groupSize) return swapped;
+  for (let end = groupSize; end <= bytes.length; end += groupSize) {
+    for (let i = 0; i < groupSize; i++) swapped[end - 1 - i] = bytes[end - groupSize + i];
   }
   return swapped;
 }

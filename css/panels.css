@@ -21,14 +21,13 @@
   font-weight: 400;
 }
 
-/* "at 32 bits" under Little endian: looks like a note, but clicking it changes the width. */
-.card .width-switch {
-  display: block;
+/* Buttons that look like a note, such as "at 32 bits" under Little endian. */
+.card .text-button {
+  flex: none;
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
-  box-shadow: none;
   color: var(--ink-soft);
   font-size: 14px;
   font-weight: 400;
@@ -36,7 +35,7 @@
   text-underline-offset: 3px;
 }
 
-.card .width-switch:hover {
+.card .text-button:hover {
   border: 0;
   background: none;
   color: var(--ink);
@@ -74,6 +73,14 @@
 
 .row-note.error {
   color: var(--error);
+}
+
+/* The last message, with Copy link at the end of the line. */
+.message-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 /* ---------- Text and addresses ---------- */
@@ -206,7 +213,6 @@
   border-color: transparent;
   border-radius: var(--radius-small);
   background: var(--field);
-  box-shadow: none;
   color: var(--ink-soft);
   font: 500 19px var(--mono);
 }
@@ -443,12 +449,52 @@
   overflow: auto;
 }
 
+/* A file that's too long for the input. */
+#open-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius);
+  background: var(--field);
+}
+
+#open-file-name {
+  overflow-wrap: anywhere;
+}
+
+#open-file-size {
+  margin-right: auto;
+  color: var(--ink-soft);
+}
+
+/* While a file is dragged over the page. */
+#hex-dump.drop-target {
+  outline: 3px dashed var(--accent);
+  outline-offset: -3px;
+}
+
+/* A touch screen has nothing to drag a file with. */
+@media (pointer: coarse) {
+  .drop-hint {
+    display: none;
+  }
+}
+
 #word-table:empty {
   display: none;
 }
 
 #word-table td {
   padding: 3px;
+}
+
+#word-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--card);
 }
 
 #word-table td:first-child {
@@ -467,7 +513,7 @@
   width: 100%;
   padding: 0 8px;
   border-color: transparent;
-  background: var(--chip);
+  background: var(--field);
   font: 500 15px var(--mono);
 }
 

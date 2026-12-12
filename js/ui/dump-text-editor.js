@@ -10,8 +10,10 @@ import {
   splitRuns,
   toEditableText,
 } from '../lib/dump-text.js';
-import { MAX_BYTES } from '../lib/hexdump.js';
 import { byId, escapeHtml, findAll, formatHex, on, plural } from './dom.js';
+
+// The most that can be edited. Drawing every letter of a long dump would be slow.
+export const MAX_TEXT_BYTES = 8192;
 
 // Copying between these boxes keeps the bytes behind the dots.
 const CLIPBOARD_TYPE = 'application/x-bit-lab';
@@ -75,7 +77,7 @@ function drawEditor() {
     box.value = toEditableText(parts[box.dataset.part].bytes);
   }
   byId('dump-text-message').textContent = isReadOnly
-    ? 'This is too long to edit as text. Use up to 8 KB.'
+    ? "Only the first 8 KB is shown here, and it can't be edited. Copy text gives all of it."
     : '';
 }
 
@@ -119,7 +121,7 @@ function findProblem(edited, index) {
     (total, other) => total + (other === part ? 0 : other.bytes.length),
     0,
   );
-  if (otherBytes + edited.bytes.length > MAX_BYTES) return `Only 8 KB fits here. ${unchanged}`;
+  if (otherBytes + edited.bytes.length > MAX_TEXT_BYTES) return `Only 8 KB fits here. ${unchanged}`;
   return '';
 }
 

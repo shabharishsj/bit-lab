@@ -1,0 +1,28 @@
+# Runs the tests in three browsers for every push and pull request.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # so a problem in one browser doesn't hide the others
+      matrix:
+        browser: [chromium, firefox, webkit] # Safari is built on WebKit
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install playwright
+      - run: playwright install --with-deps ${{ matrix.browser }}
+      - run: python tests/run_in_browser.py ${{ matrix.browser }}

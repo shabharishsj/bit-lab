@@ -21,6 +21,21 @@ async function openPage() {
       page.getElementById(id).value = text;
       page.getElementById(id).dispatchEvent(new Event('input'));
     },
+    /** Try `check` until it's true, for things that take a moment. */
+    waitFor: async (check) => {
+      for (let i = 0; i < 100 && !check(); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    },
+    dropFile: (name, data) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([data], name));
+      page.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+    },
+    openHash: (hash) => {
+      frame.contentWindow.location.hash = hash;
+    },
+    address: () => frame.contentWindow.location.hash,
     leaveField: () => page.dispatchEvent(new Event('focusin')),
     close: () => frame.remove(),
   };
@@ -224,7 +239,7 @@ describe('Page', (test) => {
 
       click('#clear-number');
       equal(find('#city').classList.contains('cat-asleep'), true);
-      click('[data-character="7"]');
+      click('[data-cat="7"]');
       equal(valueOf('hex-input'), '0x80');
     }),
   );
@@ -267,6 +282,47 @@ describe('Page', (test) => {
       } finally {
         refreshed.close();
       }
+    }),
+  );
+
+  test(
+    'opens a long file and draws only the rows in view',
+    withPage(async ({ find, findAll, click, dropFile, textOf, valueOf, waitFor }) => {
+      const bytes = new Uint8Array(100_000);
+      bytes.set([0x78, 0x56, 0x34, 0x12], bytes.length - 4);
+      dropFile('firmware.bin', bytes);
+      await waitFor(() => !find('#open-file').hidden);
+      equal(textOf('open-file-name'), 'firmware.bin');
+      equal(findAll('#word-table tr').length < 200, true);
+
+      find('#word-table').scrollTop = find('#word-table').scrollHeight;
+      await waitFor(() => find('[data-word="78563412"]'));
+      click('[data-word="78563412"]');
+      equal(valueOf('hex-input'), '0x78563412');
+
+      click('#close-file');
+      equal(find('#open-file').hidden, true);
+      matches(find('#dump-input').value, /^0000: 4865/);
+    }),
+  );
+
+  test(
+    'puts a short file in the input, where it can be edited',
+    withPage(async ({ valueOf, dropFile, waitFor }) => {
+      dropFile('note.bin', new Uint8Array([0x48, 0x69, 0, 1]));
+      await waitFor(() => valueOf('dump-input').includes('4869'));
+      matches(valueOf('dump-input'), /^0+: 4869 0001$/);
+    }),
+  );
+
+  test(
+    'opens a number from a link',
+    withPage(async ({ openHash, address, waitFor, valueOf, find }) => {
+      openHash('#value=0xfe&bits=8&signed=1');
+      await waitFor(() => valueOf('hex-input') === '0xfe');
+      equal(valueOf('decimal-input'), '-2');
+      equal(find('[data-width="8"]').getAttribute('aria-pressed'), 'true');
+      equal(address(), '');
     }),
   );
 

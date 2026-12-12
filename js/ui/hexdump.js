@@ -1,7 +1,7 @@
-// The Hex dump panel: reads what's pasted and shows it as a table of words.
-// The editable text under the table is in dump-text-editor.js.
+// The Hex dump card: reads what's pasted or opened. The table of words is in
+// word-table.js and the editable text under it is in dump-text-editor.js.
 
-import { isPrintable } from '../lib/bytes.js';
+import { findDumpText } from '../lib/dump-files.js';
 import { toPlainText } from '../lib/dump-text.js';
 import {
   formatDump,
@@ -11,6 +11,7 @@ import {
   swapGroups,
 } from '../lib/hexdump.js';
 import { WIDTHS } from '../lib/numbers.js';
+import { formatSize } from '../lib/sizes.js';
 import {
   DUMP_FORMATS,
   loadPanel,
@@ -25,22 +26,27 @@ import {
   byId,
   connectChoices,
   copyText,
-  escapeHtml,
   formatByte,
-  formatFullHex,
-  formatHex,
   on,
   plural,
   showToast,
 } from './dom.js';
 import { connectHighlighting } from './dump-highlight.js';
-import { getEditorParts, recolorEditor, setUpEditor, showInEditor } from './dump-text-editor.js';
+import {
+  MAX_TEXT_BYTES,
+  getEditorParts,
+  recolorEditor,
+  setUpEditor,
+  showInEditor,
+} from './dump-text-editor.js';
+import { setUpFileDrop } from './file-drop.js';
 import { rememberNumber } from './recent.js';
+import { clearPressedWord, pressWord, setUpWordTable, showWords } from './word-table.js';
 
 const WORD_SIZES = [16, 32, 64];
 const SWAP_SIZES = [0, 16, 32];
-const BYTES_PER_ROW = 16;
 const MAX_SAVED_LENGTH = 500_000;
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
 const samples = { auto: '', plain: '48 65 6c 6c 6f 2c 20 77 6f 72 6c 64 21' };
 
@@ -49,7 +55,8 @@ let swapSize = 0;
 let cleared = null; // the input before Clear, to bring back
 let beforeEdits = null; // the input before its text was first edited
 let layout = null; // how the input was written, kept while its text is edited
-let copied = { text: '', hex: '' }; // what the copy buttons give
+let file = null; // an open file that's too long for the input, as { name, size, bytes }
+let shownSegments = []; // the bytes in the table, for the copy buttons
 let markFormat;
 let markWordSize;
 let markSwap;
@@ -72,62 +79,6 @@ function loadPanelState() {
   if (WORD_SIZES.includes(saved.wordSize)) chosenWordSize = saved.wordSize;
   if (SWAP_SIZES.includes(saved.swapSize)) swapSize = saved.swapSize;
   input().value = typeof saved.text === 'string' ? saved.text : samples[state.dumpFormat];
-}
-
-// ---------- Table ----------
-
-const toAscii = (bytes) =>
-  bytes.map((byte) => (isPrintable(byte) ? String.fromCharCode(byte) : '.')).join('');
-
-/**
- * `position` counts bytes from the start of the whole table. It links each word
- * to the same bytes in the text below.
- */
-function wordCell(bytes, offset, position) {
-  if (!bytes.length) return '<td></td>';
-  const word = bytes.map(formatByte).join('');
-  return `
-    <td>
-      <button data-word="${word}" data-start="${position}" data-end="${position + bytes.length}"
-        aria-label="Load ${word} from offset 0x${formatHex(offset)}">${word}</button>
-    </td>`;
-}
-
-function tableRow(bytes, offset, position, wordBytes) {
-  let cells = '';
-  for (let i = 0; i < BYTES_PER_ROW; i += wordBytes) {
-    cells += wordCell(bytes.slice(i, i + wordBytes), offset + BigInt(i), position + i);
-  }
-  return `
-    <tr>
-      <td class="mono">${formatFullHex(offset, 16)}</td>
-      ${cells}
-      <td class="ascii">${escapeHtml(toAscii(bytes))}</td>
-    </tr>`;
-}
-
-function tableHtml(segments, wordBytes) {
-  if (!segments.length) return '';
-
-  let rows = '';
-  let position = 0;
-  for (const { offset, bytes } of segments) {
-    for (let i = 0; i < bytes.length; i += BYTES_PER_ROW) {
-      const row = bytes.slice(i, i + BYTES_PER_ROW);
-      rows += tableRow(row, offset + BigInt(i), position + i, wordBytes);
-    }
-    position += bytes.length;
-  }
-
-  let headings = '';
-  for (let i = 0; i < BYTES_PER_ROW; i += wordBytes) {
-    headings += `<th class="mono">+${formatHex(i)}</th>`;
-  }
-  return `
-    <table>
-      <thead><tr><th>Offset</th>${headings}<th>ASCII</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
 }
 
 // ---------- Message ----------
@@ -191,14 +142,37 @@ function describeDump(dump, wordSize) {
     const rest = ignored.length > 4 ? ` and ${ignored.length - 4} more` : '';
     sentences.push(`Skipped ${ignored.slice(0, 4).join(' ')}${rest}, not hex.`);
   }
-  if (dump.truncated) sentences.push('Only the first 8 KB is shown.');
+  if (dump.truncated) {
+    sentences.push(`Only the first ${formatSize(BigInt(dump.byteCount))} is shown.`);
+  }
   return sentences.join(' ');
 }
 
 // ---------- Drawing ----------
 
-const readInput = () =>
-  (state.dumpFormat === 'plain' ? parsePlainHex : parseDump)(input().value);
+function readInput() {
+  if (!file) return (state.dumpFormat === 'plain' ? parsePlainHex : parseDump)(input().value);
+  return {
+    segments: [{ offset: 0n, bytes: file.bytes }],
+    byteCount: file.bytes.length,
+    valueBits: 8,
+    hasOffsets: true,
+    truncated: file.size > file.bytes.length,
+    skippedLines: [],
+    partialLines: [],
+  };
+}
+
+/** The first bytes of a long dump, for showing as text. */
+function firstBytes(segments, count) {
+  const first = [];
+  for (const { offset, bytes } of segments) {
+    if (count <= 0) break;
+    first.push({ offset, bytes: Array.from(bytes.slice(0, count)) });
+    count -= bytes.length;
+  }
+  return first;
+}
 
 function pickWordSize({ valueBits }) {
   if (chosenWordSize) return chosenWordSize;
@@ -212,6 +186,16 @@ function drawControls(hasBytes) {
   byId('clear-dump').textContent = cleared ? 'Undo clear' : 'Clear';
   byId('dump-text-section').hidden = !hasBytes && !beforeEdits;
   byId('undo-text-edits').hidden = !beforeEdits;
+
+  // A long file takes the place of the input.
+  input().hidden = Boolean(file);
+  byId('clear-dump').hidden = Boolean(file);
+  byId('dump-format-choices').hidden = Boolean(file);
+  byId('open-file').hidden = !file;
+  if (file) {
+    byId('open-file-name').textContent = file.name;
+    byId('open-file-size').textContent = formatSize(BigInt(file.size));
+  }
 }
 
 /** With `keepEditor` the text boxes stay as they are, because someone is typing in one. */
@@ -231,17 +215,14 @@ function drawDump({ keepEditor = false } = {}) {
   markWordSize(wordSize);
   markSwap(swapSize);
 
-  byId('word-table').innerHTML = tableHtml(segments, wordBytes);
+  showWords(segments, wordBytes);
   byId('dump-message').textContent = hasBytes
     ? describeDump(dump, wordSize)
     : describeEmpty();
   byId('dump-message').classList.toggle('error', !hasBytes && input().value.trim() !== '');
   drawControls(hasBytes);
 
-  copied = {
-    text: segments.map(({ bytes }) => toPlainText(bytes)).join('\n'),
-    hex: segments.map(({ bytes }) => bytes.map(formatByte).join(' ')).join('\n'),
-  };
+  shownSegments = segments;
 
   if (!beforeEdits) {
     layout = {
@@ -256,8 +237,14 @@ function drawDump({ keepEditor = false } = {}) {
     beforeEdits && !hasBytes
       ? [{ offset: getEditorParts()[0]?.offset ?? 0n, bytes: [] }]
       : segments;
+  const isTooLong = dump.byteCount > MAX_TEXT_BYTES;
   if (keepEditor) recolorEditor(parts, wordBytes);
-  else showInEditor(parts, { wordBytes, isReadOnly: dump.truncated });
+  else {
+    showInEditor(isTooLong ? firstBytes(parts, MAX_TEXT_BYTES) : parts, {
+      wordBytes,
+      isReadOnly: isTooLong,
+    });
+  }
 }
 
 // ---------- Editing the text ----------
@@ -295,19 +282,56 @@ function setFormat(format) {
   state.dumpFormat = format;
   chosenWordSize = null;
   beforeEdits = null;
+  clearPressedWord();
   drawDump();
   saveSettings();
 }
 
 export function pasteDump(text) {
+  file = null;
   input().value = text;
   setFormat('auto');
   byId('hex-dump').scrollIntoView();
   showToast('Pasted into Hex dump');
 }
 
+/** Show a file: as a dump if it holds one as text, or else its own bytes. */
+async function openFile(opened) {
+  let bytes;
+  try {
+    bytes = new Uint8Array(await opened.slice(0, MAX_FILE_BYTES).arrayBuffer());
+  } catch {
+    showToast(`${opened.name} can't be opened. Is it a folder?`); // browsers pass those on too
+    return;
+  }
+  if (!bytes.length) {
+    showToast(`${opened.name} is empty`);
+    return;
+  }
+
+  const dumpText = findDumpText(bytes);
+  file = null;
+  if (dumpText !== null) {
+    input().value = dumpText;
+  } else if (bytes.length <= MAX_TEXT_BYTES) {
+    const segments = [{ offset: 0n, bytes: Array.from(bytes) }];
+    input().value = applyCase(formatDump(segments, { valueBytes: 2, withOffsets: true }));
+  } else {
+    file = { name: opened.name, size: opened.size, bytes };
+  }
+  setFormat('auto');
+  byId('hex-dump').scrollIntoView();
+  showToast(dumpText === null ? `Opened ${opened.name}` : `Opened the dump in ${opened.name}`);
+}
+
+function closeFile() {
+  file = null;
+  setFormat(state.dumpFormat);
+}
+
 function clearOrRestore() {
   beforeEdits = null;
+  clearPressedWord();
   if (cleared) {
     input().value = cleared.text;
     chosenWordSize = cleared.wordSize;
@@ -321,12 +345,8 @@ function clearOrRestore() {
 }
 
 function loadWord(button) {
-  for (const other of byId('word-table').querySelectorAll('[aria-pressed]')) {
-    other.removeAttribute('aria-pressed');
-  }
-  button.setAttribute('aria-pressed', 'true');
-
   const { word } = button.dataset;
+  pressWord(button);
   const width = WIDTHS.find((bits) => bits >= word.length * 4);
   setNumber(BigInt(`0x${word}`), { width });
   rememberNumber();
@@ -350,11 +370,19 @@ export function setUpHexDump() {
   input().addEventListener('input', () => {
     chosenWordSize = null;
     beforeEdits = null;
+    clearPressedWord();
     drawDump();
   });
   on('clear-dump', 'click', clearOrRestore);
-  on('copy-dump-hex', 'click', (event) => copyText(copied.hex, event.currentTarget));
-  on('copy-dump-text', 'click', (event) => copyText(copied.text, event.currentTarget));
+  on('copy-dump-hex', 'click', (event) => {
+    const lines = shownSegments.map(({ bytes }) => Array.from(bytes, formatByte).join(' '));
+    copyText(lines.join('\n'), event.currentTarget);
+  });
+  on('copy-dump-text', 'click', (event) => {
+    const lines = shownSegments.map(({ bytes }) => toPlainText(Array.from(bytes)));
+    copyText(lines.join('\n'), event.currentTarget);
+  });
+  on('close-file', 'click', closeFile);
   on('undo-text-edits', 'click', undoEdits);
   on('word-table', 'click', (event) => {
     const button = event.target.closest('[data-word]');
@@ -363,6 +391,8 @@ export function setUpHexDump() {
 
   setUpEditor({ onEdit: applyEdits, hasEdits: () => beforeEdits !== null });
   connectHighlighting();
+  setUpWordTable();
+  setUpFileDrop(openFile);
 
   onFormatChange(drawDump);
   drawDump();

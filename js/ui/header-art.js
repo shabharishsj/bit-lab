@@ -1,9 +1,10 @@
 // The picture in the header. Each theme has its own, and all of them show the
-// number: flowers open, windows light up and characters wake where a bit is 1.
+// number: flowers open, windows light up and cats wake up where a bit is 1.
 
 import { onNumberChange, state } from '../state.js';
 import { flipBit } from './bits.js';
 import { byId, findAll, on } from './dom.js';
+import { catsHtml } from './funky-cats.js';
 
 const isLowBitSet = (bit) => (((state.value ?? 0n) >> BigInt(bit)) & 1n) === 1n;
 
@@ -60,26 +61,6 @@ function windowsSvg({ left, top, columns }) {
   }).join('');
 }
 
-// ---------- Funky: a character for each of the last 8 bits, and clicking one flips it ----------
-
-const CHARACTER_COLORS = [
-  '#f59bff',
-  '#9be06a',
-  '#ff8f87',
-  '#6cc7ff',
-  '#a98bff',
-  '#ff9a56',
-  '#58d6b4',
-  '#ff7fbd',
-];
-
-function characterHtml(color, index) {
-  const bit = 7 - index;
-  return `
-    <button data-character="${bit}" style="--character-color: ${color}"
-      aria-label="Bit ${bit}" title="Bit ${bit}. Awake is 1, asleep is 0."></button>`;
-}
-
 // ---------- Setting up ----------
 
 function drawArt() {
@@ -90,19 +71,20 @@ function drawArt() {
     pane.classList.toggle('on', isLowBitSet(31 - i));
   });
   byId('city').classList.toggle('cat-asleep', !state.value);
-  for (const character of findAll('[data-character]')) {
-    character.setAttribute('aria-pressed', isLowBitSet(character.dataset.character));
+  for (const cat of findAll('[data-cat]')) {
+    cat.setAttribute('aria-pressed', isLowBitSet(cat.dataset.cat));
   }
 }
 
 export function setUpHeaderArt() {
   byId('flowers').innerHTML = FLOWERS.map(flowerSvg).join('');
   byId('windows').innerHTML = BUILDINGS.map(windowsSvg).join('');
-  byId('characters').innerHTML = CHARACTER_COLORS.map(characterHtml).join('');
+  byId('funky-cats').insertAdjacentHTML('beforeend', catsHtml());
 
-  on('characters', 'click', (event) => {
-    const character = event.target.closest('[data-character]');
-    if (character) flipBit(character.dataset.character);
+  // In Funky, clicking a cat flips its bit.
+  on('funky-cats', 'click', (event) => {
+    const cat = event.target.closest('[data-cat]');
+    if (cat) flipBit(cat.dataset.cat);
   });
   onNumberChange(drawArt);
 }

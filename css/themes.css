@@ -166,18 +166,18 @@
   box-shadow: 0 0 14px color-mix(in srgb, var(--bit-color) 45%, transparent);
 }
 
-/* ---------- Funky: characters in front of a sunrise ---------- */
+/* ---------- Funky: a row of cats in front of a rising cat sun ---------- */
 
 [data-theme='funky'] {
   color-scheme: light;
-  --page: #f1e8ff;
+  --page: #f7f0ff;
   --card: #fff;
   --field: #f6f1ff;
+  --field-border: #dccbee;
   --ink: #2b1042;
   --ink-soft: #634a7a;
-  --line: #e2d3f7;
+  --line: #eadff7;
   --edge: #8d6cb0;
-  --frame: var(--ink);
   --error: #b3123a;
   --on-accent: #2b1042;
   --highlight: #ffd02e;
@@ -190,70 +190,30 @@
   --radius-large: 20px;
   --radius: 16px;
   --radius-small: 13px;
-
-  /* The shadows are drawn inside, so outlines look thicker but take no more space. */
-  --button: #fff;
-  --button-border: var(--ink);
-  --button-shadow: inset 0 0 0 1px var(--ink);
-  --chip: #fff;
 }
 
+/* Every section is tinted with its own colour. */
 [data-theme='funky'] .card {
   --accent: oklch(0.83 0.14 var(--hue));
-  --accent-soft: oklch(0.955 0.035 var(--hue));
+  --accent-soft: oklch(0.96 0.03 var(--hue));
   --field: var(--accent-soft);
-  --field-border: oklch(0.87 0.07 var(--hue));
-  --field-shadow: inset 0 0 0 1px var(--field-border);
+  --field-border: transparent;
 }
 
 [data-theme='funky'] .site-title p {
   color: var(--ink);
 }
 
-[data-theme='funky'] :is(.theme-picker, .menu) {
-  border-radius: 28px;
-  box-shadow: var(--button-shadow);
-}
-
-[data-theme='funky'] .theme-picker button {
-  border-radius: 22px;
-}
-
-[data-theme='funky'] .menu a {
-  border-radius: 20px;
-  color: var(--ink);
-}
-
-[data-theme='funky'] .menu a:hover {
-  background: var(--highlight);
-}
-
-[data-theme='funky'] .card button:hover,
-[data-theme='funky'] .card button.copied,
-[data-theme='funky'] .card button[aria-pressed='true'] {
-  border-color: var(--ink);
-}
-
-[data-theme='funky'] .card .choices button {
-  border-color: transparent;
-}
-
-[data-theme='funky'] .card :is(#word-table, .chips) button {
-  border-color: var(--field-border);
-  box-shadow: none;
-}
-
-[data-theme='funky'] #characters {
+[data-theme='funky'] #funky-cats {
   position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 6px;
+  gap: 2px;
 }
 
-/* The sun behind the characters, with rays across the whole header. */
-#characters::before {
-  --sun-size: 112px;
+/* Rays from behind the sun, across the whole header. */
+#funky-cats::before {
   --below-menu: 34px;
   content: '';
   position: absolute;
@@ -263,158 +223,61 @@
   width: 6000px;
   height: 700px;
   margin-left: -3000px;
-  background:
-    radial-gradient(
-      circle at 50% calc(100% - var(--below-menu)),
-      #ffd02e var(--sun-size),
-      transparent calc(var(--sun-size) + 1px)
-    ),
-    repeating-conic-gradient(
-      from -6deg at 50% calc(100% - var(--below-menu)),
-      #ff86c2 0 12deg,
-      #ff9ed0 0 24deg
-    );
+  background: repeating-conic-gradient(
+    from -6deg at 50% calc(100% - var(--below-menu)),
+    #ff86c2 0 12deg,
+    #ff9ed0 0 24deg
+  );
 }
 
-#characters button {
-  position: relative;
-  flex: 1 1 46px;
-  width: 46px;
-  max-width: 54px;
-  height: 50px;
+.cat-sun {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  height: 110%;
+  transform: translateX(-50%);
+}
+
+#funky-cats button {
+  flex: 0 1 58px;
   min-height: 0;
   padding: 0;
-  border: 2px solid var(--ink);
-  background: var(--character-color);
-  transition:
-    height 0.25s cubic-bezier(0.3, 1.8, 0.5, 1),
-    background-color 0.2s;
+  border: 0;
+  background: none;
 }
 
-#characters button:hover {
-  transform: translateY(-3px);
+#funky-cats button svg {
+  display: block;
+  width: 100%;
 }
 
-#characters button:nth-child(4n + 1) {
-  border-radius: 50% 50% 14px 14px;
+#funky-cats .ink {
+  fill: var(--ink);
 }
 
-#characters button:nth-child(4n + 2) {
-  border-radius: 15px;
+#funky-cats :is(.line, .limb) {
+  fill: none;
+  stroke-linecap: round;
 }
 
-#characters button:nth-child(4n + 3) {
-  border-radius: 50%;
+#funky-cats .line {
+  stroke: var(--ink);
+  stroke-width: 1.6;
 }
 
-#characters button:nth-child(4n) {
-  border-radius: 26px 10px;
+/* Tails, and a paw in the air. */
+#funky-cats .limb {
+  stroke-width: 6;
 }
 
-/* Eyes: pupil, white and outline, drawn twice. */
-#characters button::before {
-  content: '';
-  position: absolute;
-  top: 13px;
-  left: 50%;
-  width: 28px;
-  height: 12px;
-  margin-left: -14px;
-  background: radial-gradient(
-      circle at 7px 7px,
-      var(--ink) 2.6px,
-      #fff 3.1px 5.4px,
-      var(--ink) 5.9px 6.2px,
-      transparent 6.6px
-    )
-    0 0 / 14px 12px;
+#funky-cats [aria-pressed='true'] .asleep,
+#funky-cats [aria-pressed='false'] .awake {
+  display: none;
 }
 
-/* Mouth. */
-#characters button::after {
-  content: '';
-  position: absolute;
-  top: 29px;
-  left: 50%;
-  width: 12px;
-  height: 6px;
-  margin-left: -6px;
-  border-radius: 0 0 8px 8px;
-  background: var(--ink);
-}
-
-#characters button[aria-pressed='false'] {
-  height: 34px;
-  background: #fff3c4;
-}
-
-#characters button[aria-pressed='false']::before {
-  top: 11px;
-  height: 6px;
-  background: radial-gradient(
-      circle at 7px 0,
-      transparent 3.4px,
-      var(--ink) 3.9px 5.2px,
-      transparent 5.7px
-    )
-    0 0 / 14px 6px;
-}
-
-#characters button[aria-pressed='false']::after {
-  top: 21px;
-  width: 5px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-}
-
-/* A character's face beside each section name. */
+/* A cat's head beside each section name, in the section's colour. */
 [data-theme='funky'] h2::before {
-  --eye: circle, var(--ink) 2.2px, #fff 2.7px 4.6px, var(--ink) 5.1px 5.4px, transparent 5.8px;
-  border: 2px solid var(--ink);
-  border-radius: 50% 50% 11px 11px;
-  background:
-    radial-gradient(var(--eye)) 1px 6px / 12px 12px no-repeat,
-    radial-gradient(var(--eye)) 13px 6px / 12px 12px no-repeat,
-    linear-gradient(var(--ink), var(--ink)) 50% 20px / 8px 2px no-repeat,
-    var(--accent);
-}
-
-[data-theme='funky'] .card:nth-child(3n + 2) h2::before {
-  border-radius: 11px;
-}
-
-[data-theme='funky'] .card:nth-child(3n) h2::before {
-  border-radius: 19px 8px;
-}
-
-[data-theme='funky'] .card .nibble button:not([aria-pressed='true'], :hover) {
-  border-color: transparent;
-}
-
-[data-theme='funky'] .card .nibble button[aria-pressed='true'] {
-  --bit-color: oklch(0.83 0.15 var(--byte-hue));
-  box-shadow: var(--button-shadow);
-}
-
-[data-theme='funky'] .card .nibble button:nth-of-type(1) {
-  border-radius: 24px 24px 11px 11px;
-}
-
-[data-theme='funky'] .card .nibble button:nth-of-type(3) {
-  border-radius: 25px;
-}
-
-[data-theme='funky'] .card .nibble button:nth-of-type(4) {
-  border-radius: 22px 9px;
-}
-
-@media (max-width: 560px) {
-  [data-theme='funky'] #characters {
-    gap: 3px;
-  }
-
-  #characters::before {
-    --sun-size: 78px;
-  }
+  background: var(--accent);
+  mask: url('../images/cat-head.svg') 50% / 26px no-repeat;
 }

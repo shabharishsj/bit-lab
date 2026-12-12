@@ -5,6 +5,8 @@ import './calculator.test.js';
 import './operations.test.js';
 import './hexdump.test.js';
 import './dump-text.test.js';
+import './dump-files.test.js';
+import './links.test.js';
 import './page.test.js';
 import { runTests } from './harness.js';
 

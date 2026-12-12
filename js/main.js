@@ -1,3 +1,4 @@
+import { readLinkHash } from './lib/links.js';
 import { loadSettings, onNumberChange, updateNumber } from './state.js';
 import { setUpBits } from './ui/bits.js';
 import { setUpCalculator } from './ui/calculator.js';
@@ -12,6 +13,15 @@ import { setUpRecent } from './ui/recent.js';
 import { setUpTheme } from './ui/theme.js';
 
 const hadNumber = loadSettings();
+
+/** Take the number from a shared link. The address is tidied so a refresh keeps later changes. */
+function openLink() {
+  const number = readLinkHash(location.hash);
+  if (!number) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  updateNumber({ ...number, chosenWidth: number.width });
+  showMessage('Opened from a link.');
+}
 
 setUpTheme();
 setUpConverter();
@@ -33,3 +43,6 @@ document.fonts.addEventListener('loadingdone', resizeFields);
 
 updateNumber({}); // draw everything for the first time
 showMessage(hadNumber ? HINT : `${HINT} The starting values are samples.`);
+
+openLink();
+addEventListener('hashchange', openLink); // a link pasted into a page that's already open

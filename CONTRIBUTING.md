@@ -20,6 +20,8 @@ The number in the converter lives in `state.js`, along with its width and the di
 
 The other tools (Calculate, Bit operations and Hex dump) keep their own values. They save them with `savePanel` and `loadPanel`, which last until the tab closes.
 
+The Hex dump card is the largest, so it's split up. `hexdump.js` reads the input or file and hands the bytes to `word-table.js` (the table) and `dump-text-editor.js` (the editable text). A dump can be megabytes long, so don't draw or loop over more of it than is on screen.
+
 ## Adding a feature
 
 1. **Write the logic in `lib/`**, as functions that take values and return values. Use BigInt for anything that can be wider than 53 bits.
@@ -34,6 +36,7 @@ Some common changes have a shortcut:
 - **Another way to read the number** (like Size or IPv4): add an entry to `READINGS` in `js/ui/readings.js`, plus its field, note and Copy button in `index.html`. The comment at the top of that file explains the fields.
 - **Another bit operation:** add an entry to `OPERATIONS` in `js/lib/operations.js` and a button with `data-operation`. Add its slow version to `tests/operations.test.js`, which checks that every operation has one.
 - **Another hex dump format:** add an example to `tests/dump-examples.js` first and watch it fail. Most formats then need one line in `REWRITES` in `js/lib/dump-lines.js`, which turns each line into "offset: values". A format that doesn't work line by line, such as a firmware file, gets a reader in `js/lib/dump-formats.js`. Run all the tests afterwards: formats look alike, and a rule for one can easily break another.
+- **Something new in shared links:** add it to both functions in `js/lib/links.js`. Links people have already shared have to keep working, so never rename what's there.
 
 ## Rules that keep things working
 

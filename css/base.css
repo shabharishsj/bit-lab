@@ -18,11 +18,9 @@
   --radius: 11px;
   --radius-small: 9px;
   --frame: transparent; /* outline of the menu bar and theme picker */
-  --button: transparent;
+
+  /* Set here so that a card with its own --field-border doesn't change its buttons. */
   --button-border: var(--field-border);
-  --button-shadow: none;
-  --field-shadow: none;
-  --chip: var(--field);
 }
 
 * {
@@ -113,7 +111,6 @@ h1 {
 
 .theme-picker button {
   border-color: transparent;
-  box-shadow: none;
   color: var(--ink-soft);
 }
 
@@ -274,8 +271,7 @@ button {
   padding: 0 14px;
   border: 1px solid var(--button-border);
   border-radius: var(--radius);
-  background: var(--button);
-  box-shadow: var(--button-shadow);
+  background: transparent;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -338,7 +334,6 @@ button:disabled {
 
 .card .choices button:not([aria-pressed='true']) {
   background: transparent;
-  box-shadow: none;
 }
 
 .choices span {
@@ -357,7 +352,7 @@ button:disabled {
 .card .chips button {
   padding: 6px 12px;
   border-color: transparent;
-  background: var(--chip);
+  background: var(--field);
   color: var(--ink);
   text-align: left;
   overflow-wrap: anywhere;
@@ -376,7 +371,6 @@ button:disabled {
   border: 1px solid var(--field-border);
   border-radius: var(--radius);
   background: var(--field);
-  box-shadow: var(--field-shadow);
   font: 500 16px/26px var(--mono);
 }
 
